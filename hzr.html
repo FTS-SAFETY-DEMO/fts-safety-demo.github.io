@@ -1185,11 +1185,6 @@ function solvePow() {
     return new Promise(function (res) { (function step() { var end = i + 4000; for (; i < end; i++) if (lzBits(SHA.sha256(utf8(pre + i))) >= c.bits) return res({ nonce: c.nonce, exp: c.exp, bits: c.bits, sig: c.sig, counter: i }); setTimeout(step, 0); })(); });
   });
 }
-function pbkdf2(pw, salt) {
-  return crypto.subtle.importKey('raw', utf8(String(pw).normalize('NFC')), 'PBKDF2', false, ['deriveBits'])
-    .then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: utf8(salt), iterations: 150000, hash: 'SHA-256' }, k, 256); })
-    .then(function (b) { return hex(new Uint8Array(b)); });
-}
 
 /* ---------------- state ---------------- */
 var S = { user: null, lists: null, guest: false, tab: 'report', logKind: '', logPer: 'month', logFrom: '', logTo: '', logType: '', logNo: '', logTopic: '', log6A: '', logQ: '', people: null, rows: [], admin: false, can: {}, acStatus: {}, started: 0, ev: 0 };
@@ -1275,7 +1270,7 @@ function renderLog() {
   $('#hzMain').innerHTML = '<p class="hint">กำลังโหลด…</p>';
   api(c[0], Object.assign({ token: token() }, c[1])).then(function (r) {
     if (!r.ok) { $('#hzMain').innerHTML = '<p class="err">' + esc(r.error) + '</p>'; return; }
-    S.rows = r.rows; S.admin = r.admin; S.can = r.can || {}; S.acStatus = r.acStatus || {}; drawLog();
+    S.rows = r.rows; S.can = r.can || {}; S.acStatus = r.acStatus || {}; drawLog();
   });
 }
 function logTypes() {
@@ -1306,7 +1301,7 @@ function repBtn(r) {
     (r.hzNo && r.star === '1' ? '<span class="pill">รายที่ ' + esc(r.hzNo) + '</span>' : '') + (r.caseStatus === 'CLOSED' ? '<span class="pill ok">ปิดแล้ว</span>' : '');
   return '<button type="button" class="rep' + (r.pin ? ' pin' : '') + '" data-r="' + esc(r.id) + '"><span class="t">' + tags + '<b>' + esc(r.topicText) + '</b><span class="pill">' + esc(r.sixA) + '</span></span>' +
     '<span class="m"><span>' + (r.kind === 'AIR' ? '✈️ ' + esc(HZR.acLabel(r.acType, r.acVariant) + ' ' + r.acNo + (r.mission ? ' · ' + r.mission : '')) : '🛠️ ' + esc(HZR.locText(r))) + '</span></span>' +
-    '<span class="m"><span>' + thDate(r.date) + ' ' + esc(r.time) + '</span><span>·</span><span>' + esc(r.p1Name) + '</span>' + (Number(r.photoCount) ? '<span>· 🖼️ ' + r.photoCount + '</span>' : '') + (r.guest === '1' ? '<span class="pill warn">ไม่ได้เข้าสู่ระบบ</span>' : '') + (r.edited === '1' ? '<span class="pill warn">นภบ. แก้แล้ว</span>' : '') + '</span></button>';
+    '<span class="m"><span>' + thDate(r.date) + ' ' + esc(r.time) + '</span><span>·</span><span>' + esc(r.p1Name) + '</span>' + (Number(r.photoCount) ? '<span>· 🖼️ ' + r.photoCount + '</span>' : '') + (r.guest === '1' ? '<span class="pill warn">ไม่ได้เข้าสู่ระบบ</span>' : '') + (r.edited === '1' ? '<span class="pill warn">แก้ไขแล้ว</span>' : '') + '</span></button>';
 }
 function drawLog() {
   var types = logTypes(), tps = logTopics();
@@ -1322,7 +1317,7 @@ function drawLog() {
     '<div class="row stack"><div class="fld"><label for="ltp">ปัญหาที่เจอ</label><input id="ltp" type="search" list="ltpl" placeholder="เลือกหรือพิมพ์หัวข้อ" value="' + esc(S.logTopic || '') + '"><datalist id="ltpl">' + tps.map(function (t) { return '<option value="' + esc(t[0]) + '">' + t[1] + ' เรื่อง</option>'; }).join('') + '</datalist></div>' +
     '<div class="fld"><label for="lq">ค้นคำ</label><input id="lq" type="search" placeholder="ชื่อ เที่ยวบิน รายละเอียด…" value="' + esc(S.logQ || '') + '"></div></div>' +
     chips('l6', [['', 'ทุก 6A']].concat(HZR.SIX_A.map(function (k) { return [k, k]; })), S.log6A || '', 'l6') +
-    '<div id="lbar"></div><p class="sub" id="lsum"></p></section><div id="lres"></div>';
+    '<div id="lbar"></div><p class="sub" id="lsum"></p>' + (S.can && S.can.restore ? '<button class="btn sm" type="button" id="binB">🗑️ ถังกู้คืน</button>' : '') + '</section><div id="lres"></div>';
   $$('[data-lp]').forEach(function (b) { b.onclick = function () { S.logPer = b.dataset.lp; if (S.logPer !== 'custom') renderLog(); else drawLog(); }; });
   $$('[data-lk]').forEach(function (b) { b.onclick = function () { S.logKind = b.dataset.lk; renderLog(); }; });
   $$('[data-l6]').forEach(function (b) { b.onclick = function () { S.log6A = b.dataset.l6; $$('[data-l6]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); drawList(); }; });
@@ -1332,6 +1327,7 @@ function drawLog() {
   $('#lno').onchange = function () { S.logNo = this.value; drawList(); };
   $('#ltp').onchange = function () { S.logTopic = this.value; drawList(); };
   $('#lq').oninput = function () { S.logQ = this.value; drawList(); };
+  var bb = $('#binB'); if (bb) bb.onclick = openBin;
   $('#lres').onclick = function (e) { var b = e.target.closest('[data-r]'); if (b) openReport(b.dataset.r); };
   drawList();
 }
@@ -1352,17 +1348,17 @@ function drawList() {
 }
 function openReport(id) {
   var r = S.rows.filter(function (x) { return x.id === id; })[0]; if (!r) return;
-  var c = S.can || {}, active = r.star === '1' && (r.caseStatus === 'OPEN' || r.caseStatus === 'CLOSED');
+  var c = S.can || {}, mine = !!S.user && !!r.byId && r.byId === S.user.id, active = r.star === '1' && (r.caseStatus === 'OPEN' || r.caseStatus === 'CLOSED');
   var head = r.star === '1' ? '<p class="casehead">💀 ' + (r.hzNo ? 'รายงานอันตราย รายที่ ' + esc(r.hzNo) : 'มี 💀') + ' · ' + (r.caseStatus === 'CLOSED' ? 'ปิดเรื่องแล้ว' : r.pin ? 'กำลังติดตาม (อยู่บนสุด)' : r.caseStatus === 'OPEN' ? 'กำลังติดตาม' : 'ข้อมูลเก่า') + '</p>' : '';
   var acts = '';
   if (c.follow) {
     acts += !active ? '<button class="btn pri" type="button" data-fa="on">💀 ติดตามเรื่องนี้</button>' : (r.caseStatus === 'CLOSED' ? '<button class="btn" type="button" data-fa="open">เปิดเรื่องอีกครั้ง</button>' : '<button class="btn" type="button" data-fa="close">ปิดเรื่อง</button>');
     if (r.star === '1') acts += '<button class="btn" type="button" data-fa="off">ถอด 💀</button>';
   }
-  if (c.follow) acts += '<button class="btn" type="button" data-fa="edit">✏️ แก้ไข</button>';
+  if (c.editAll || mine) acts += '<button class="btn" type="button" data-fa="edit">✏️ แก้ไข</button>';
   if (c.cases && active) acts += '<button class="btn pri" type="button" data-fa="case">🛠️ งานซ่อม / รายละเอียดติดตาม</button>';
-  modal('รายละเอียดรายงาน', head + (acts ? '<div class="btns acts">' + acts + '</div>' : '') + (r.edited === '1' ? '<p class="casehead"><span class="pill warn">นภบ. แก้แล้ว</span></p>' : '') + kv(r, false) + '<div class="thumbs" id="rph"></div>' + (r.edited === '1' && c.cases ? '<details id="edh"><summary>ประวัติการแก้และต้นฉบับ</summary><div class="sec"><p class="hint">กำลังโหลด…</p></div></details>' : '') + (c.cases ? '<details><summary>ข้อความ Telegram</summary><div class="tg">' + HZR.tgMessage({ kind: r.kind, star: r.star, guest: r.guest, p1: { name: r.p1Name, role: r.p1Role, phone: r.p1Phone }, p2: { name: r.p2Name, role: r.p2Role, phone: r.p2Phone }, solo: r.solo === '1', date: r.date, time: r.time, acType: r.acType, acVariant: r.acVariant, acNo: r.acNo, mission: r.mission, period: r.period, locKey: r.locKey, locLabel: r.locLabel, lat: r.lat, lng: r.lng, placeNote: r.placeNote, topicText: r.topicText, detail: r.detail }) + '</div></details>' : '') +
-    (c.del ? '<div class="btns"><button class="btn dng line" type="button" id="del">ลบรายงานนี้</button></div>' : '<p class="hint">' + (S.user ? (c.cases ? 'ลบรายงานได้เฉพาะ นภบ. / ผช.นภบ. ที่เป็น IP' : 'เบอร์โทรแสดงเฉพาะ นภบ. / ผช.นภบ.') : 'ไม่ได้เข้าสู่ระบบ: ซ่อนชื่อและเบอร์ของผู้รายงาน') + '</p>'), function (m) {
+  modal('รายละเอียดรายงาน', head + (acts ? '<div class="btns acts">' + acts + '</div>' : '') + (r.edited === '1' ? '<p class="casehead"><span class="pill warn">แก้ไขแล้ว</span></p>' : '') + kv(r, false) + '<div class="thumbs" id="rph"></div>' + (r.edited === '1' && c.cases ? '<details id="edh"><summary>ประวัติการแก้และต้นฉบับ</summary><div class="sec"><p class="hint">กำลังโหลด…</p></div></details>' : '') + (c.cases ? '<details><summary>ข้อความ Telegram</summary><div class="tg">' + HZR.tgMessage({ kind: r.kind, star: r.star, guest: r.guest, p1: { name: r.p1Name, role: r.p1Role, phone: r.p1Phone }, p2: { name: r.p2Name, role: r.p2Role, phone: r.p2Phone }, solo: r.solo === '1', date: r.date, time: r.time, acType: r.acType, acVariant: r.acVariant, acNo: r.acNo, mission: r.mission, period: r.period, locKey: r.locKey, locLabel: r.locLabel, lat: r.lat, lng: r.lng, placeNote: r.placeNote, topicText: r.topicText, detail: r.detail }) + '</div></details>' : '') +
+    (c.del ? '<div class="btns"><button class="btn dng line" type="button" id="del">ลบรายงานนี้</button></div>' : c.cases ? '' : '<p class="hint">' + (S.user ? 'เบอร์โทรแสดงเฉพาะ นภบ. / ผช.นภบ.' : 'ไม่ได้เข้าสู่ระบบ: ซ่อนชื่อและเบอร์ของผู้รายงาน') + '</p>'), function (m) {
     if (S.user) for (var i = 0; i < Number(r.photoCount || 0); i++) (function (n) { api('photo', { token: token(), reportId: r.id, n: n }).then(function (p) { if (p.ok && m.q('#rph')) m.q('#rph').insertAdjacentHTML('beforeend', '<div class="thumb"><img src="' + p.data + '" alt="รูปที่ ' + (n + 1) + '"></div>'); }); })(i);
     var eh = m.q('#edh'); if (eh) eh.ontoggle = function () { if (eh.open && !eh.dataset.ok) loadEdits(r.id, eh); };
     var d = m.q('#del'); if (d) d.onclick = function () { m.close(); askDelete(r); };
@@ -1419,16 +1415,38 @@ function editReport(r, done) {
     };
   });
 }
+/** ลบ = ย้ายลงถังกู้คืน · รหัสลบถามเฉพาะเมื่อ KPS-ID บอกว่าต้องใช้ (CODE) */
 function askDelete(r) {
-  modal('ลบรายงาน', '<p class="sub">“' + esc(r.topicText) + '” · ' + thDate(r.date) + ' · ย้ายไปถังกู้คืน 30 วันแล้วลบถาวร</p><form id="dg" class="sec" novalidate><div class="fld"><label for="dr">เหตุผลที่ลบ</label><input id="dr" type="text" placeholder="เช่น รายงานซ้ำ"></div><div class="fld"><label for="dp">รหัสผ่านของคุณ (KPS-ID)</label><input id="dp" type="password" autocomplete="current-password"></div><div class="err" id="dE"></div><button class="btn dng" type="submit" id="dGo">ยืนยันลบ</button></form>', function (m) {
+  var c = S.can || {};
+  modal('ลบรายงาน', '<p class="sub">“' + esc(r.topicText) + '” · ' + thDate(r.date) + ' · ย้ายไปถังกู้คืน 30 วันแล้วลบถาวร</p><form id="dg" class="sec" novalidate><div class="fld"><label for="dr">เหตุผลที่ลบ (ไม่บังคับ)</label><input id="dr" type="text" maxlength="120" placeholder="เช่น รายงานซ้ำ"></div>' +
+    (c.delCode ? '<div class="fld"><label class="req" for="dc">รหัสลบ</label><input id="dc" type="password" autocomplete="off"><p class="hint">ขอรหัสลบจาก DEV</p></div>' : '') + '<div class="err" id="dE"></div><button class="btn dng" type="submit" id="dGo">ยืนยันลบ</button></form>', function (m) {
     m.q('#dg').onsubmit = function (e) {
-      e.preventDefault(); var b = m.q('#dGo'), reason = m.q('#dr').value.trim();
-      if (!reason) { m.q('#dE').textContent = 'ระบุเหตุผลที่ลบ'; return; }
+      e.preventDefault(); var b = m.q('#dGo'), dc = m.q('#dc'), code = dc ? dc.value.trim() : '';
+      if (dc && !code) { m.q('#dE').textContent = 'ใส่รหัสลบ'; return; }
       busy(b, true);
-      pbkdf2(m.q('#dp').value, 'KPS-WCR|user|' + S.user.id).then(function (h) { return api('remove', { token: token(), id: r.id, clientHash: h, reason: reason }); })
-        .then(function (res) { if (!res.ok) throw new Error(res.error); m.close(); toast('ลบแล้ว · บันทึกว่า ' + S.user.name.split(' ')[0] + ' เป็นผู้ลบ'); renderLog(); })
-        .catch(function (x) { busy(b, false); m.q('#dE').textContent = x.message; m.q('#dp').value = ''; });
+      api('remove', { token: token(), id: r.id, reason: m.q('#dr').value.trim(), code: code }).then(function (res) {
+        if (!res.ok) { busy(b, false); m.q('#dE').textContent = res.error; if (dc) dc.value = ''; return; }
+        m.close(); toast('ย้ายไปถังกู้คืนแล้ว · บันทึกว่า ' + S.user.name.split(' ')[0] + ' เป็นผู้ลบ'); renderLog();
+      });
     };
+  });
+}
+/** ถังกู้คืน 30 วัน (นภบ. / DEV) */
+function openBin() {
+  modal('ถังกู้คืน 30 วัน', '<div id="bin" class="sec"><p class="hint">กำลังโหลด…</p></div>', function (m) {
+    api('trash', { token: token() }).then(function (x) {
+      var box = m.q('#bin'); if (!box) return;
+      if (!x.ok) { box.innerHTML = '<p class="err">' + esc(x.error) + '</p>'; return; }
+      box.innerHTML = x.items.length ? x.items.map(function (r) {
+        return '<div class="cfile"><b>' + esc(r.topicText) + '</b><p class="hint">' + thDate(r.date) + ' · ลบโดย ' + esc(r.deletedByName) + ' ' + thDate(HZR.bkkDate(r.deletedAt)) + (r.reason ? ' · ' + esc(r.reason) : '') + ' · ลบถาวร ' + thDate(HZR.bkkDate(r.purgeAt)) + '</p><button class="btn sm" type="button" data-rs="' + esc(r.id) + '">กู้คืน</button></div>';
+      }).join('') : '<p class="empty">ถังว่าง</p>';
+      $$('[data-rs]', box).forEach(function (b) {
+        b.onclick = function () {
+          busy(b, true);
+          api('restoreReport', { token: token(), id: b.dataset.rs }).then(function (y) { if (!y.ok) { busy(b, false); toast(y.error); return; } m.close(); toast('กู้คืนแล้ว'); renderLog(); });
+        };
+      });
+    });
   });
 }
 /* ---------------- เรื่องที่ติดตาม 💀: งานซ่อมจาก จนท.ช่าง (เก็บตามต้นฉบับ ไม่สรุป) · สถานะเครื่องรายวัน · Gemini ช่วยอ่านเมื่อกด ---------------- */
@@ -2429,6 +2447,6 @@ load().then(function () {
 })();
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.4';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.5';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
