@@ -97,7 +97,6 @@ textarea{min-height:96px;resize:vertical}
 .sec{display:grid;gap:12px}
 @media (prefers-reduced-motion:no-preference){.modal{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
 
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .ver{color:var(--mute);font-size:12px;text-align:center;padding-block:8px 24px}
@@ -669,11 +668,11 @@ var KIDC = (function () {
   var TRIAL = { ID: 'id.html', DGR: 'dgr.html', HZR: 'hzr.html', CONT: 'cont.html', FSO: 'fso.html' };
   /* ปุ่มสลับแอป (ทุกแอปใช้ชุดเดียวกัน) */
   var APPS = [
+    { app: 'ID', name: 'KPS-MAIN', desc: 'ศูนย์กลางแอป · บัญชี KPS-ID', color: '#0369a1' },
     { app: 'HZR', name: 'KPS-HZR', desc: 'Hazard Report · รายงานอันตราย', color: '#dc2626' },
     { app: 'DGR', name: 'KPS-DGR', desc: 'รายงานนก สัตว์ สิ่งอันตราย', color: '#0284c7' },
     { app: 'CONT', name: 'KPS-CONT', desc: 'Controller / RSU · ตรวจสนามบิน', color: '#16a34a' },
-    { app: 'FSO', name: 'KPS-FSO', desc: 'นภบ. · ข้อขัดข้อง คำร้อง Dashboard', color: '#ea580c' },
-    { app: 'ID', name: 'KPS-MAIN', desc: 'ศูนย์กลางแอป · บัญชี KPS-ID', color: '#0369a1' }
+    { app: 'FSO', name: 'KPS-FSO', desc: 'นภบ. · ข้อขัดข้อง Dashboard เครื่องมือ นภบ.', color: '#ea580c' }
   ];
   var APPS_CSS = '.kidc-appbtn{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}' +
     '.kidc-appbtn svg{width:18px;height:18px;fill:currentColor}' +
@@ -703,7 +702,12 @@ var KIDC = (function () {
     '.kidc-iss{border:1px solid var(--line,#d5e2ee);border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:var(--card2,#f3f7fb);font-size:14px}' +
     '.kidc-pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:var(--chip,#e0f0fb);color:var(--chipInk,#0c4a6e);margin-right:4px}' +
     '.kidc-pill.u{background:#fee2e2;color:#b91c1c}.kidc-pill.d{background:#dcfce7;color:#15803d}' +
-    '.kidc-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.kidc-kv dt{color:var(--mute,#56708a)}.kidc-kv dd{margin:0}';
+    '.kidc-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.kidc-kv dt{color:var(--mute,#56708a)}.kidc-kv dd{margin:0}' +
+    '.kidc-appbtn[data-kidc-apps]+.kidc-appbtn[data-kidc-menu]{display:none}' +
+    '.kidc-h{font-size:13px;font-weight:600;color:var(--mute,#56708a);margin:4px 2px 0}.kidc-list{display:grid;gap:6px}' +
+    '.kidc-app{display:grid;grid-template-columns:8px 1fr auto;gap:12px;align-items:center;padding:10px 12px 10px 0;border:1px solid var(--line,#d5e2ee);border-radius:12px;text-decoration:none;color:inherit;min-height:56px;overflow:hidden;background:var(--card,#fff)}' +
+    '.kidc-app[aria-current]{background:var(--card2,#f3f7fb)}.kidc-app .bar{align-self:stretch;border-radius:0 4px 4px 0}.kidc-app b{display:block;font-weight:600;font-size:15px}.kidc-app small{display:block;color:var(--mute,#56708a);font-size:12.5px}.kidc-app .here{font-size:12px;color:var(--mute,#56708a)}' +
+    '.kidc-pw{position:relative;display:block}.kidc-pw>input{width:100%;padding-right:46px!important}.kidc-eye{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:40px;border:0;background:none;color:var(--mute,#56708a);cursor:pointer;display:grid;place-items:center;padding:0}.kidc-eye svg{width:20px;height:20px}';
   var MENU_ICON = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3" width="14" height="2" rx="1"/><rect x="2" y="8" width="14" height="2" rx="1"/><rect x="2" y="13" width="14" height="2" rx="1"/></svg>';
   var APP_ICON = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="3" cy="3" r="2"/><circle cx="9" cy="3" r="2"/><circle cx="15" cy="3" r="2"/><circle cx="3" cy="9" r="2"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="9" r="2"/><circle cx="3" cy="15" r="2"/><circle cx="9" cy="15" r="2"/><circle cx="15" cy="15" r="2"/></svg>';
   var mem = {};
@@ -776,42 +780,62 @@ var KIDC = (function () {
     });
   }
   /* แถบเมนูของ KPS-FSO ใช้ร่วมกัน 2 หน้า: fso (ยื่นเรื่อง / กล่องข้อความ) และ HZR ในโหมด FSO (Dashboard / Report Log) */
-  var FSO_TABS = [['send', 'ยื่นเรื่อง', 'FSO', '#send'], ['inbox', 'กล่องข้อความ', 'FSO', '#inbox'], ['dash', 'Dashboard', 'HZR', '#fso'], ['log', 'Report Log', 'HZR', '#fso-log']];
-  /** access = นภบ. / ผช.นภบ. / DEV (คนอื่นเห็นเฉพาะยื่นเรื่อง) */
+  var FSO_TABS = [['inbox', 'กล่องข้อความ', 'FSO', '#inbox'], ['tools', 'เครื่องมือ นภบ.', 'FSO', '#tools'], ['dash', 'Dashboard', 'HZR', '#fso'], ['log', 'Report Log', 'HZR', '#fso-log']];
+  /** access = นภบ. / ผช.นภบ. / DEV · คนอื่นไม่เห็นแท็บ (หน้าแอปแสดงว่าไม่มีสิทธิ์เอง) */
   function fsoAccess(u) { var r = u ? (u.appRole || (u.appRoles || {}).HZR || '') : ''; return !!u && (!!u.isDev || r === 'นภบ.' || r === 'ผช.นภบ.'); }
   function fsoTabsHtml(cur, access, badge) {
-    return FSO_TABS.filter(function (t) { return access || t[0] === 'send'; }).map(function (t) { return '<button type="button" role="tab" data-fso="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + t[1] + (t[0] === 'inbox' && badge ? ' <i class="fsob">' + badge + '</i>' : '') + '</button>'; }).join('');
+    if (!access) return '';
+    return FSO_TABS.map(function (t) { return '<button type="button" role="tab" data-fso="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + t[1] + (t[0] === 'inbox' && badge ? ' <i class="fsob">' + badge + '</i>' : '') + '</button>'; }).join('');
   }
   function fsoGo(id) { var t = FSO_TABS.filter(function (x) { return x[0] === id; })[0]; if (t) location.href = url(t[2]) + t[3]; }
-  function appLinks(current) { return APPS.map(function (a) { return { app: a.app, name: a.name, desc: a.desc, color: a.color, url: url(a.app), current: a.app === current }; }); }
+  /* ผู้ใช้ 2026-12-02: FSO เห็นเฉพาะ ผช.นภบ. / นภบ. / DEV · OTHER, ATC และไม่ระบุตัวตน เห็นแค่ MAIN HZR DGR (+ แจ้งปัญหา) · หลังบ้านของแต่ละแอปยังตรวจสิทธิ์เอง ตรงนี้แค่ซ่อนเมนู
+   * KPS-MAIN จดฐานะของบัญชีที่ลงชื่อไว้ (noteUser) ให้แอปที่ไม่รู้ฐานะเอง (เช่น DGR) ใช้ · ผูกกับ token จึงเปลี่ยนบัญชีแล้วไม่ใช้ของเก่า */
+  var VIEW_KEY = 'kpsid_view';
+  function tokTag(t) { var h = 5381; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) % 2147483647; return h.toString(36); }
+  function viewOf(u) {
+    if (!u || typeof u !== 'object') return null;
+    var r = String(u.role || ''), known = u.isDev || /^(IP|SP|ATC|OTHER)$/.test(r) || fsoAccess(u);
+    return known ? { cont: !!u.isDev || r === 'IP' || r === 'SP' || (u.appRoles || {}).CONT === 'หน.ผู้ควบคุม', fso: fsoAccess(u) } : null;
+  }
+  function noteUser(u) { var s = session(), v = viewOf(u); if (s && v) set(VIEW_KEY, JSON.stringify({ t: tokTag(s.token), cont: v.cont, fso: v.fso }), 'local'); }
+  function appView() {
+    var v = viewOf(CFG && CFG.user ? CFG.user() : null), s = session();
+    if (v) { if (CFG && CFG.app === 'ID') noteUser(CFG.user()); return v; }
+    if (!s) return { cont: false, fso: false }; /* ไม่ระบุตัวตน: MAIN HZR DGR เท่านั้น (ผู้ใช้ 2026-12-02) */
+    try { var h = JSON.parse(get(VIEW_KEY, 'local') || 'null'); if (h && h.t === tokTag(s.token)) return { cont: !!h.cont, fso: !!h.fso }; } catch (e) { /* ไม่มีบันทึก */ }
+    return { cont: false, fso: false };
+  }
+  function appLinks(current, all) {
+    var v = all ? { cont: true, fso: true } : appView();
+    return APPS.filter(function (a) { return a.app === current || (a.app !== 'CONT' || v.cont) && (a.app !== 'FSO' || v.fso); })
+      .map(function (a) { return { app: a.app, name: a.name, desc: a.desc, color: a.color, url: url(a.app), current: a.app === current }; });
+  }
   function appsCss() { if (document.getElementById('kidc-apps-css')) return; var st = document.createElement('style'); st.id = 'kidc-apps-css'; st.textContent = APPS_CSS; document.head.appendChild(st); }
   var appsReady = false;
   function appsInstall() {
     if (appsReady || typeof document === 'undefined') return; appsReady = true; appsCss(); watchSession();
-    if (document.body) simBar(); else document.addEventListener('DOMContentLoaded', simBar);
+    if (document.body) { simBar(); eyes(); } else document.addEventListener('DOMContentLoaded', function () { simBar(); eyes(); });
     document.addEventListener('click', function (e) {
-      var el = e.target && e.target.closest ? e.target.closest('[data-kidc-apps]') : null; if (el) appMenu(el.getAttribute('data-kidc-apps'));
-      var mn = e.target && e.target.closest ? e.target.closest('[data-kidc-menu]') : null; if (mn) openMenu();
+      var el = e.target && e.target.closest ? e.target.closest('[data-kidc-apps],[data-kidc-menu]') : null; if (el) openMenu(el.getAttribute('data-kidc-apps') || '');
     });
   }
-  /** ปุ่มสลับแอปสำหรับแถบหัวของแต่ละแอป (current = DGR / HZR / CONT / ID) */
-  function appButtonHtml(current) { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-apps="' + String(current).replace(/[^A-Z]/g, '') + '" aria-label="สลับไปแอปอื่น" title="แอปอื่น">' + APP_ICON + '</button>'; }
-  function appMenu(current) {
-    appsCss();
-    var old = document.querySelector('.kidc-back'); if (old) old.parentNode.removeChild(old);
-    var esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    var b = document.createElement('div'); b.className = 'kidc-back';
-    b.innerHTML = '<nav class="kidc-apps" aria-label="แอปในระบบ KPS"><h2>แอปในระบบ KPS</h2>' + appLinks(current).map(function (a) {
-      return '<a href="' + esc(a.url) + '"' + (a.current ? ' aria-current="page"' : '') + '><span class="bar" style="background:' + a.color + '"></span><span><b>' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small></span>' + (a.current ? '<span class="here">อยู่ที่นี่</span>' : '') + '</a>';
-    }).join('') + '</nav>';
-    function close() { document.removeEventListener('keydown', key); if (b.parentNode) b.parentNode.removeChild(b); }
-    function key(e) { if (e.key === 'Escape') close(); }
-    b.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a'); if (e.target === b) close(); else if (a && a.getAttribute('aria-current')) { e.preventDefault(); close(); } });
-    document.addEventListener('keydown', key);
-    document.body.appendChild(b);
-    var first = b.querySelector('a:not([aria-current])'); if (first) first.focus();
+  /* ปุ่ม 👁 ดูรหัสในทุกช่องรหัสผ่านของทุกแอป (ผู้ใช้ 2026-12-02) */
+  var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function eye1(inp) {
+    if (inp.getAttribute('data-kidc-eye') || !inp.parentNode) return; inp.setAttribute('data-kidc-eye', '1');
+    var w = document.createElement('span'); w.className = 'kidc-pw'; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'kidc-eye'; b.setAttribute('aria-label', 'แสดงรหัส'); b.innerHTML = EYE; w.appendChild(b);
+    b.addEventListener('click', function () { var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; b.setAttribute('aria-label', show ? 'ซ่อนรหัส' : 'แสดงรหัส'); });
   }
-  /* ---- เมนูแอป: แจ้งปัญหา · เวอร์ชัน (DEV กด 5 ครั้ง) · แผงผู้พัฒนา — ทุกแอปใช้ชุดเดียวกัน (KPS-ID เป็นตัวนำ) ----
+  function eyes() {
+    var scan = function () { Array.prototype.forEach.call(document.querySelectorAll('input[type=password]:not([data-kidc-eye])'), eye1); };
+    scan(); if (typeof MutationObserver !== 'undefined') new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  }
+  /** ปุ่มเมนูในแถบหัวของแต่ละแอป: แอปในระบบ KPS + แจ้งปัญหา รวมเป็นเมนูเดียว (ผู้ใช้ 2026-12-02) · menuButtonHtml ที่วางต่อกันถูกซ่อนด้วย CSS */
+  function appButtonHtml(current) { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-apps="' + String(current).replace(/[^A-Z]/g, '') + '" aria-label="เมนู แอปในระบบ KPS และแจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
+  function appMenu(current) { openMenu(current); }
+  /* ---- เมนูแอป: แจ้งปัญหา · เวอร์ชัน (DEV กด 5 ครั้ง) · แผง DEV — ทุกแอปใช้ชุดเดียวกัน (KPS-ID เป็นตัวนำ) ----
    * แอปเรียก KIDC.setup({ app, version, mode, user(), issue(rec), devData(), issueSet(id, status), showApp }) แล้ววาง KIDC.menuButtonHtml() ในหัวแถบ */
   var CFG = null;
   function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -827,15 +851,23 @@ var KIDC = (function () {
   }
   function setup(cfg) { CFG = cfg; appsInstall(); }
   function menuButtonHtml() { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-menu aria-label="เมนู แจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
-  function openMenu() {
-    if (!CFG) return;
-    var m = sheet('เมนู', '<div style="display:grid;gap:8px">' +
-      '<button type="button" class="kidc-item" id="kmIss">🛠️ แจ้งปัญหาการใช้งาน</button>' +
-      (CFG.app !== 'ID' ? '<a class="kidc-item" href="' + esc2(url('ID')) + '">🏠 ไปหน้าหลัก KPS-MAIN</a>' : '') +
-      '</div><p class="kidc-ver" id="kmVer">' + esc2(appName(CFG.app) + ' v' + CFG.version) + (CFG.mode === 'demo' ? ' · โหมดสาธิต' : '') + '</p>');
-    m.q('#kmIss').onclick = function () { m.close(); issueForm(); };
-    var n = 0, t = 0;
-    m.q('#kmVer').onclick = function () { n++; clearTimeout(t); t = setTimeout(function () { n = 0; }, 3000); if (n >= 5) { n = 0; m.close(); devEnter(); } };
+  function openMenu(current) {
+    var app = (CFG && CFG.app) || current || '';
+    var apps = appLinks(app).map(function (a) {
+      return '<a class="kidc-app" href="' + esc2(a.url) + '"' + (a.current ? ' aria-current="page"' : '') + '><span class="bar" style="background:' + a.color + '"></span><span><b>' + esc2(a.name) + '</b><small>' +
+        (a.current && CFG ? esc2('v' + CFG.version + (CFG.mode === 'demo' ? ' · โหมดสาธิต' : '')) : esc2(a.desc)) + '</small></span>' + (a.current ? '<span class="here">อยู่ที่นี่</span>' : '') + '</a>';
+    }).join('');
+    var m = sheet('เมนู', '<div style="display:grid;gap:10px"><h3 class="kidc-h">แอปในระบบ KPS</h3><nav class="kidc-list" aria-label="แอปในระบบ KPS">' + apps + '</nav>' +
+      '<h3 class="kidc-h">แจ้งปัญหา</h3><div class="kidc-list">' +
+      '<button type="button" class="kidc-item" id="kmSafe">🛡️ แจ้งปัญหาด้านนิรภัย <small style="color:var(--mute,#56708a)">ถึง นภบ.</small></button>' +
+      '<button type="button" class="kidc-item" id="kmIss">🛠️ แจ้งปัญหาการใช้งาน <small style="color:var(--mute,#56708a)">ถึง DEV</small></button></div></div>' +
+      (CFG ? '<p class="kidc-ver" id="kmVer">' + esc2(appName(app) + ' v' + CFG.version) + '</p>' : ''));
+    m.el.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[aria-current]'); if (a) { e.preventDefault(); m.close(); } });
+    m.q('#kmSafe').onclick = function () { m.close(); if (app === 'ID') location.hash = 'safety'; else go('ID', 'safety', app); };
+    m.q('#kmIss').onclick = function () { m.close(); if (CFG && CFG.issue) issueForm(); else go('ID', 'issue', app); };
+    var v = m.q('#kmVer'), n = 0, t = 0;
+    if (v) v.onclick = function () { n++; clearTimeout(t); t = setTimeout(function () { n = 0; }, 3000); if (n >= 5) { n = 0; m.close(); devEnter(); } };
+    var first = m.el.querySelector('.kidc-app:not([aria-current])'); if (first) first.focus();
   }
   function appName(a) { var x = APPS.filter(function (o) { return o.app === a; })[0]; return x ? x.name : a; }
   function issueForm() {
@@ -843,7 +875,7 @@ var KIDC = (function () {
       '<div class="kidc-f"><label for="kiC">หมวด</label><select id="kiC"><option>การแสดงผล / หน้าจอ</option><option>การบันทึก / ส่งข้อมูล</option><option>บัญชี / สิทธิ์</option><option>ความเร็ว / ค้าง</option><option>อื่น ๆ</option></select></div>' +
       '<div class="kidc-f"><label for="kiS">ความเร่งด่วน</label><select id="kiS"><option>ปกติ</option><option>สำคัญ</option><option>เร่งด่วน กระทบหน้างาน</option></select></div>' +
       '<div class="kidc-f"><label for="kiT">อาการที่พบ</label><textarea id="kiT" maxlength="2000" placeholder="ทำอะไรอยู่ เกิดอะไรขึ้น ข้อความที่เห็น"></textarea></div>' +
-      '<p class="kidc-hint">แนบชื่อแอป เวอร์ชัน หน้าที่เปิดอยู่ และขนาดจอให้อัตโนมัติ · ผู้พัฒนาเห็นที่แผงผู้พัฒนา</p><div class="kidc-err" id="kiE"></div>' +
+      '<p class="kidc-hint">แนบชื่อแอป เวอร์ชัน หน้าที่เปิดอยู่ และขนาดจอให้อัตโนมัติ · DEV เห็นที่แผง DEV</p><div class="kidc-err" id="kiE"></div>' +
       '<button type="submit" class="kidc-btn kidc-pri" id="kiGo">ส่งเรื่อง</button></form>');
     m.q('#kiF').onsubmit = function (e) {
       e.preventDefault();
@@ -852,7 +884,7 @@ var KIDC = (function () {
         meta: { ver: CFG.version, tab: (location.hash || '').slice(1) || (CFG.tab ? CFG.tab() : ''), ua: navigator.userAgent.slice(0, 150), screen: innerWidth + 'x' + innerHeight, mode: CFG.mode || '' } };
       Promise.resolve(CFG.issue(rec)).then(function (r) {
         if (!r || !r.ok) { b.disabled = false; m.q('#kiE').textContent = (r && r.error) || 'ส่งไม่สำเร็จ'; return; }
-        m.body('<p>ส่งเรื่องแล้ว ขอบคุณที่แจ้ง · ผู้พัฒนาจะตรวจสอบโดยเร็ว</p><button type="button" class="kidc-btn" id="kiOk">ปิด</button>');
+        m.body('<p>ส่งเรื่องแล้ว ขอบคุณที่แจ้ง · DEV จะตรวจสอบโดยเร็ว</p><button type="button" class="kidc-btn" id="kiOk">ปิด</button>');
         m.q('#kiOk').onclick = m.close;
       });
     };
@@ -860,7 +892,7 @@ var KIDC = (function () {
   function devEnter() {
     var u = CFG.user ? CFG.user() : null;
     if (u && u.isDev) return devPanel();
-    var m = sheet('เปลี่ยนเป็นโหมด DEV', '<p>แผงผู้พัฒนาเปิดได้เฉพาะบัญชี DEV ของ KPS-ID (เข้าได้ทางเดียวคือลงชื่อที่ KPS-MAIN)</p>' +
+    var m = sheet('เปลี่ยนเป็นโหมด DEV', '<p>แผง DEV เปิดได้เฉพาะบัญชี DEV ของ KPS-ID (เข้าได้ทางเดียวคือลงชื่อที่ KPS-MAIN)</p>' +
       '<p class="kidc-hint">' + (u ? 'บัญชีที่ลงชื่ออยู่ไม่ใช่ DEV — สลับบัญชีที่ KPS-MAIN' : 'ลงชื่อด้วยบัญชี DEV แล้วระบบพากลับมาที่แอปนี้') + '</p>' +
       '<div class="kidc-row"><button type="button" class="kidc-btn kidc-pri" id="kdGo">' + (u ? 'สลับบัญชีที่ KPS-MAIN' : 'ลงชื่อด้วยบัญชี DEV') + '</button></div>');
     m.q('#kdGo').onclick = function () { if (CFG.app === 'ID') { m.close(); location.hash = u ? 'account' : 'login'; } else if (u) go('ID', 'account', CFG.app); else go('ID', 'login', CFG.app); };
@@ -869,7 +901,7 @@ var KIDC = (function () {
   /** เวลาไทย (UTC+7) 'YYYY-MM-DD HH:MM' */
   function bkkTime(iso) { var t = Date.parse(String(iso || '')); return isNaN(t) ? '' : new Date(t + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' '); }
   function devPanel() {
-    var m = sheet('ระบบผู้พัฒนา · ' + appName(CFG.app), '<p class="kidc-hint">กำลังโหลด…</p>'), only = 'open';
+    var m = sheet('แผง DEV · ' + appName(CFG.app), '<p class="kidc-hint">กำลังโหลด…</p>'), only = 'open';
     function draw(r) {
       if (!r || !r.ok) { m.body('<p class="kidc-err">' + esc2((r && r.error) || 'โหลดไม่สำเร็จ') + '</p>'); return; }
       var list = (r.issues || []).filter(function (i) { return only === 'all' || i.status !== 'DONE'; });
@@ -900,7 +932,7 @@ var KIDC = (function () {
     goLogin: function (from) { go('ID', 'login', from); }, goRegister: function (from) { go('ID', 'register', from); }, goAccount: function (from) { go('ID', 'account', from); }, goAdmin: function () { go('ID', 'admin', ''); },
     returnUrl: returnUrl, takeReturn: takeReturn, peekReturn: peekReturn, demoServer: demoServer, demoReady: demoReady,
     appLinks: appLinks, appButtonHtml: appButtonHtml, appMenu: appMenu, setGuest: setGuest, isGuest: isGuest, goGuest: goGuest,
-    setup: setup, menuButtonHtml: menuButtonHtml, openMenu: openMenu, devEnter: devEnter, bkkTime: bkkTime
+    setup: setup, menuButtonHtml: menuButtonHtml, openMenu: openMenu, devEnter: devEnter, bkkTime: bkkTime, noteUser: noteUser, issueForm: function () { issueForm(); }
   };
 })();
 
@@ -930,22 +962,22 @@ var HB_UI = (function () {
     return '<div class="tblwrap"><table class="hbt"><caption>' + esc(t.title) + '</caption><thead><tr>' + t.head.map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       t.rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return i ? '<td>' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
-  function section(s, docs, guest) {
+  function section(s, docs) {
     return '<details class="hb"><summary><span class="no">' + esc(s.no || '★') + '</span><span>' + esc(s.title) + (s.tag ? ' <span class="pill">' + esc(s.tag) + '</span>' : '') + '</span></summary><div class="body">' +
       (s.lead ? '<p class="sub">' + esc(s.lead) + '</p>' : '') +
       (s.items && s.items.length ? '<ol class="hbi">' + s.items.map(item).join('') + '</ol>' : '') +
       (s.table ? table(s.table) : '') + (s.note ? '<p class="note">' + esc(s.note) + '</p>' : '') +
-      (s.docs && s.docs.length ? '<div class="fld"><span class="lbl">เอกสารอ้างอิง</span><div class="docs">' + s.docs.map(function (i) { return docs[i] ? link(docs[i], i) : ''; }).join('') + '</div></div>' : (docs.length ? '' : (guest ? '<div class="docs"><button class="btn sm" type="button" data-golog="1">🔒 เอกสาร รปป. ที่แนบ · ลงชื่อใช้งาน</button></div>' : '<p class="hint">🔒 เอกสาร รปป. ที่แนบ (สำหรับผู้มีสิทธิ์)</p>'))) +
+      (s.docs && s.docs.length ? '<div class="fld"><span class="lbl">เอกสารอ้างอิง</span><div class="docs">' + s.docs.map(function (i) { return docs[i] ? link(docs[i], i) : ''; }).join('') + '</div></div>' : (docs.length ? '' : '<p class="hint">🔒 เอกสาร รปป. ที่แนบ (สำหรับผู้มีสิทธิ์)</p>')) +
       '</div></details>';
   }
   /** hb = { parts, sections, docs } จาก api('handbook') · lineUrl = กลุ่ม LINE ประสาน SOF (ว่าง = ไม่ได้ลงชื่อ) · guest = โหมดไม่ระบุตัว (ปุ่มล็อกพาไปหน้าลงชื่อ) */
-  function render(hb, lineUrl, guest) {
+  function render(hb, lineUrl) {
     var h = '<section class="card"><h2>คู่มือปฏิบัติหน้าที่ RSU (CONTROLLER)</h2><p class="sub">หน้าที่ของ นบ.เวรประจำตู้วิทยุบริการการบิน · กฝบ.รร.การบิน · งานปกติ การถวายความปลอดภัย และกรณีฉุกเฉิน</p>' +
       (hb.full ? '<p class="note">เอกสาร รปป. ที่แนบเป็นเอกสารภายใน — ห้ามคัดลอกหรือส่งต่อ · ระบบบันทึกชื่อและเวลาทุกครั้งที่เปิด</p>' : '') +
-      '<div class="btns hbb">' + (lineUrl ? '<a class="btn line" href="' + esc(lineUrl) + '" target="_blank" rel="noopener noreferrer">💬 กลุ่ม LINE ประสาน SOF</a>' : '<button class="btn" type="button" data-golog="1">🔒 กลุ่ม LINE ประสาน SOF · ลงชื่อใช้งาน</button>') + '<button class="btn" type="button" id="hbOpen">เปิดทุกหัวข้อ</button>' + (hb.log ? '<button class="btn" type="button" id="hbLog">ประวัติการเปิด รปป.</button>' : '') + '</div></section>';
+      '<div class="btns hbb">' + (lineUrl ? '<a class="btn line" href="' + esc(lineUrl) + '" target="_blank" rel="noopener noreferrer">💬 กลุ่ม LINE ประสาน SOF</a>' : '<button class="btn" type="button" data-golog="1">🔒 กลุ่ม LINE ประสาน SOF · เข้าสู่ระบบ</button>') + '<button class="btn" type="button" id="hbOpen">เปิดทุกหัวข้อ</button>' + '</div></section>';
     Object.keys(hb.parts).forEach(function (p) {
       var list = hb.sections.filter(function (s) { return String(s.part) === String(p); });
-      if (list.length) h += '<h2 class="part">' + esc(hb.parts[p]) + '</h2>' + list.map(function (s) { return section(s, hb.docs, guest); }).join('');
+      if (list.length) h += '<h2 class="part">' + esc(hb.parts[p]) + '</h2>' + list.map(function (s) { return section(s, hb.docs); }).join('');
     });
     if (hb.docs.length) h += '<details class="hb"><summary><span class="no">📚</span><span>คลังเอกสารอ้างอิงทั้งหมด (' + hb.docs.length + ' รายการ)</span></summary><div class="body"><div class="docs">' + hb.docs.map(link).join('') + '</div></div></details>';
     return h;
@@ -959,17 +991,8 @@ var HB_UI = (function () {
     });
   }
   function stamp(iso) { var d = new Date(Date.parse(iso) + 7 * 3600e3).toISOString(); return window.CONT_UI.thDate(d.slice(0, 10)) + ' ' + d.slice(11, 16) + ' น.'; }
-  function showLog() {
-    var U = window.CONT_UI;
-    U.api('docLog', { token: U.token() }).then(function (r) {
-      if (!r.ok) { U.toast(r.error); return; }
-      U.modal('ประวัติการเปิด รปป.', '<p class="sub">เปิดทั้งหมด ' + Number(r.total) + ' ครั้ง</p>' + (r.byDoc.length ? '<dl class="kv">' + r.byDoc.map(function (x) { return '<dt>' + esc(x.t) + '</dt><dd>' + Number(x.n) + ' ครั้ง</dd>'; }).join('') + '</dl><h3>ล่าสุด</h3><ul class="probs">' +
-        r.rows.map(function (x) { return '<li>' + stamp(x.time) + ' · <b>' + esc(x.name) + '</b> · ' + esc(x.doc) + '</li>'; }).join('') + '</ul>' : '<p class="empty">ยังไม่มีการเปิด</p>'));
-    });
-  }
   function bind(root) {
     Array.prototype.forEach.call(root.querySelectorAll('[data-doc]'), function (b) { b.onclick = function () { openDoc(b); }; });
-    var lg = root.querySelector('#hbLog'); if (lg) lg.onclick = showLog;
     var b = root.querySelector('#hbOpen'); if (!b) return;
     b.onclick = function () { var all = root.querySelectorAll('details.hb'), open = b.dataset.open !== '1'; Array.prototype.forEach.call(all, function (d) { d.open = open; }); b.dataset.open = open ? '1' : ''; b.textContent = open ? 'ปิดทุกหัวข้อ' : 'เปิดทุกหัวข้อ'; };
   }
@@ -1293,7 +1316,7 @@ var BOARD = (function () {
 
 </script>
 <script>
-/* ผลลงสนาม (Dashboard ร่วม ฝูงขั้นต้น / ขั้นปลาย) — ตาม Callsign หรือบุคคล × แบบเครื่อง · วัน / สัปดาห์ / เดือน / ปี · CSV · ศบ. เลือกผู้บิน */
+/* ผลการขึ้นลงสนาม (Dashboard ร่วม ฝูงขั้นต้น / ขั้นปลาย) — ตาม Callsign หรือบุคคล × แบบเครื่อง · วัน / สัปดาห์ / เดือน / ปี · CSV · ศบ. เลือกผู้บิน */
 var STATS = (function () {
   'use strict';
   var U = function () { return window.CONT_UI; };
@@ -1312,7 +1335,7 @@ var STATS = (function () {
   }
   function start(el) {
     root = el; if (!F.date) F.date = today();
-    root.innerHTML = '<section class="filters"><h2>ผลการลงสนาม</h2>' + chips('range', RANGE) +
+    root.innerHTML = '<section class="filters"><h2>ผลการขึ้นลงสนาม</h2>' + chips('range', RANGE) +
       '<div class="row stack"><div class="fld"><label for="sDate">วันที่ในช่วง</label><input id="sDate" type="date" value="' + esc(F.date) + '"></div><div class="fld"><span class="lbl">มุมมอง</span>' + chips('view', { overall: 'ภาพรวม', callsign: 'Callsign', person: 'ศบ. / คบ.' }) + '</div></div>' +
       chips('sq', { '': 'ทุกฝูง', PRIMARY: 'ฝูงขั้นต้น', ADVANCED: 'ฝูงขั้นปลาย' }) + chips('acType', { '': 'ทุกแบบ', 'CT-4E': 'CT-4E', 'DA-42': 'DA-42', 'T-6C': 'T-6C' }) +
       '<div class="btns"><button class="btn sm" type="button" id="csvSum">CSV สรุป</button><button class="btn sm" type="button" id="csvAll">CSV รายการ</button></div></section>' +
@@ -1397,7 +1420,7 @@ var STATS = (function () {
 
 </script>
 <script>
-/* KPS-CONT web app — ตรวจสนามบินประจำวัน (เช้า), ประวัติการตรวจ, คู่มือ RSU (เฉพาะผู้มีสิทธิ์) · บัญชีจาก KPS-ID ผ่าน KIDC */
+/* KPS-CONT web app — ตรวจสนามบินประจำวัน (เช้า), Report Log, คู่มือ RSU (เฉพาะผู้มีสิทธิ์) · บัญชีจาก KPS-ID ผ่าน KIDC */
 (function () {
 'use strict';
 var CONT_EXEC = 'https://script.google.com/macros/s/AKfycbz0gm_0iHnuo_DpVQcExJV7GijdRoXAxGZN8I1FB25JVyfjSuaFg_1eRCiwCFGqtP80ow/exec'; /* ใส่ URL /exec ของ CONT ตอนขึ้นระบบจริง */
@@ -1436,7 +1459,7 @@ function copyText(t) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast('คัดลอกข้อความแล้ว · วางในกลุ่ม LINE ได้เลย'); }, fallback); else fallback();
 }
 /* กลุ่ม LINE: ลิงก์มาจากหลังบ้านเฉพาะผู้ที่ลงชื่อแล้ว · โหมดไม่ระบุตัว = ปุ่มล็อก กดแล้วไปหน้าลงชื่อ */
-function lineBtn(label) { return S.user && S.line ? '<a class="btn line" href="' + esc(S.line) + '" target="_blank" rel="noopener noreferrer">💬 ' + esc(label || 'เปิดกลุ่ม LINE') + '</a>' : '<button class="btn" type="button" data-golog="1">🔒 ' + esc(label || 'กลุ่ม LINE') + ' · ลงชื่อใช้งาน</button>'; }
+function lineBtn(label) { return S.user && S.line ? '<a class="btn line" href="' + esc(S.line) + '" target="_blank" rel="noopener noreferrer">💬 ' + esc(label || 'เปิดกลุ่ม LINE') + '</a>' : '<button class="btn" type="button" data-golog="1">🔒 ' + esc(label || 'กลุ่ม LINE') + ' · เข้าสู่ระบบ</button>'; }
 document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-golog]') : null; if (t) { e.preventDefault(); KIDC.goLogin('CONT'); } });
 
 function api(action, q) {
@@ -1450,42 +1473,36 @@ function api(action, q) {
     .then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, error: 'ขณะนี้มีผู้ใช้งานพร้อมกันจำนวนมาก กรุณาลองใหม่', code: 'BUSY' }; } })
     .catch(function (e) { return { ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: ' + e.message, code: 'NET' }; });
 }
-var KID_DOWN = false; /* KPS-ID ล่มตอนเปิดหน้า: ใช้แบบไม่ระบุตัวจนกว่าจะเปิดใหม่ (ไม่ล้าง session) */
-function token() { var s = KID_DOWN ? null : KIDC.session(); return s ? s.token : ''; }
-function lzBits(h) { var n = 0; for (var i = 0; i < h.length; i++) { if (h[i] === 0) { n += 8; continue; } return n + Math.clz32(h[i]) - 24; } return n; }
-function solvePow() {
-  return api('challenge', { deviceId: KIDC.deviceId() }).then(function (c) {
-    if (!c.ok) throw new Error(c.error); var pre = c.nonce + ':', i = 0;
-    return new Promise(function (res) { (function step() { var end = i + 4000; for (; i < end; i++) if (lzBits(SHA.sha256(utf8(pre + i))) >= c.bits) return res({ nonce: c.nonce, exp: c.exp, bits: c.bits, sig: c.sig, counter: i }); setTimeout(step, 0); })(); });
-  });
-}
+function token() { var s = KIDC.session(); return s ? s.token : ''; }
 function pbkdf2(pw, salt) {
   return crypto.subtle.importKey('raw', utf8(String(pw).normalize('NFC')), 'PBKDF2', false, ['deriveBits'])
     .then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: utf8(salt), iterations: 150000, hash: 'SHA-256' }, k, 256); })
     .then(function (b) { return hex(new Uint8Array(b)); });
 }
 
-var S = { user: null, handbook: false, lists: null, line: '', guest: false, tab: 'check', month: bkk().date.slice(0, 7), rows: [], admin: false, hb: null, started: 0, ev: 0 };
+var S = { user: null, handbook: false, lists: null, line: '', tab: 'check', month: bkk().date.slice(0, 7), rows: [], admin: false, hb: null, started: 0, ev: 0 };
 var F = null;
 function load() {
+  /* ไม่มีโหมดไม่ระบุตัวตน (ผู้ใช้ 2026-12-02): ไม่ได้เข้าสู่ระบบ = หน้าให้เข้าสู่ระบบ */
+  S.gateNote = '';
+  if (!token()) { S.user = null; return Promise.resolve(); }
   return api('me', { token: token() }).then(function (r) {
-    if (!r.ok && r.code === 'AUTH') { KIDC.clearSession(); return api('me', {}); }
-    if (!r.ok && r.code === 'KID') { KID_DOWN = true; S.guest = true; toast('ระบบบัญชีกลางไม่ตอบ · ใช้แบบไม่ระบุตัวไปก่อน เปิดใหม่เพื่อเข้าสู่ระบบ'); return api('me', {}); }
-    return r;
-  }).then(function (r) {
-    S.demo = !r.ok && r.code === 'DEMO' ? r.error : ''; if (S.demo) { S.user = null; S.guest = false; return; }
+    if (!r.ok && r.code === 'AUTH') { KIDC.clearSession(); S.user = null; return; }
+    if (!r.ok && r.code === 'KID') { S.user = null; S.gateNote = 'บัญชี KPS-ID ไม่ตอบ กรุณาลองใหม่อีกครั้ง'; return; }
+    S.demo = !r.ok && r.code === 'DEMO' ? r.error : ''; if (S.demo) { S.user = null; return; }
+    S.noapp = !r.ok && r.code === 'NOAPP' ? r.error : ''; if (S.noapp) { S.user = null; return; } /* OTHER / ATC: หลังบ้านปฏิเสธทุกคำสั่ง หน้าแอปบอกตรง ๆ */
     if (!r.ok) throw new Error(r.error);
     S.user = r.user; S.handbook = !!r.handbook;
-    S.lists = { groups: r.groups, checkTypes: r.checkTypes, rwys: r.rwys, statuses: r.statuses, openItems: r.openItems || [] }; S.line = r.line || ''; if (S.user) S.guest = false;
+    S.lists = { groups: r.groups, checkTypes: r.checkTypes, rwys: r.rwys, statuses: r.statuses, openItems: r.openItems || [] }; S.line = r.line || '';
   });
 }
-function forget() { S.user = null; S.handbook = false; S.hb = null; S.line = ''; S.rows = []; S.admin = false; S.guest = false; F = null; S.draftAt = 0; }
+function forget() { S.user = null; S.handbook = false; S.hb = null; S.line = ''; S.rows = []; S.admin = false; F = null; S.draftAt = 0; }
 function render() {
-  if (!S.user && !S.guest) return renderGate();
+  if (S.noapp) return renderNoApp();
+  if (!S.user) return renderGate();
   $('#view').innerHTML = band() + '<main class="wrap" id="ctMain"></main>';
   $('#me').onclick = accountModal;
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.tab; render(); }; });
-  if (!S.user && ['check', 'log', 'hb'].indexOf(S.tab) < 0) S.tab = 'check'; /* ไม่ระบุตัว: ตรวจ · ประวัติ (ไม่เห็นชื่อ) · คู่มือ (ไม่มีเอกสารแนบ) */
   if (S.tab !== 'board') BOARD.stop();
   if (S.tab === 'board') return BOARD.start($('#ctMain'));
   if (S.tab === 'stats') return STATS.start($('#ctMain'));
@@ -1493,31 +1510,29 @@ function render() {
   if (S.tab === 'hb') return renderHb();
   renderCheck();
 }
+function renderNoApp() {
+  $('#view').innerHTML = band() + '<main class="wrap"><section class="card gate"><h2>ไม่มีสิทธิ์ใช้ KPS-CONT</h2><p class="sub">' + esc(S.noapp) + '</p>' +
+    '<button class="btn idp" type="button" id="naAcc">ไปที่ KPS-MAIN</button><button class="btn" type="button" id="naLo">ออกจากระบบ</button></section><p class="ver">KPS-CONT v' + esc(CONT.VERSION) + '</p></main>';
+  $('#naAcc').onclick = function () { KIDC.goAccount('CONT'); };
+  $('#naLo').onclick = function () { busy(this, true); KIDC.signOut(function (t) { return api('logout', { token: t }); }).then(function () { dropDraft_(); forget(); S.noapp = ''; render(); }); };
+}
 function renderGate() {
-  $('#view').innerHTML = band() + '<main class="wrap"><section class="card gate"><h2>เริ่มใช้งาน KPS-CONT</h2><p class="sub">บันทึกผลการตรวจสนามบินประจำวันของ Controller / RSU · เข้าสู่ระบบด้วยบัญชีกลาง KPS-ID (บัญชีเดียวกับ KPS-DGR / KPS-HZR) แล้วชื่อขึ้นให้อัตโนมัติ</p>' +
-    (S.demo ? '<p class="note">' + esc(S.demo) + '</p>' : '') + '<button class="btn pri" type="button" id="goLogin">เข้าสู่ระบบด้วย KPS-ID</button>' + (S.demo ? '' : '<button class="btn" type="button" id="goGuest">ใช้งานโดยไม่ระบุตัว</button><span class="hint">ไม่ระบุตัว: ส่งผลตรวจ (พิมพ์ชื่อเองทุกครั้ง) · ดูประวัติแบบไม่เห็นชื่อ · อ่านหน้าที่ Controller ได้ · ลงชื่อใช้งานเพื่อรับสิทธิ์เพิ่ม</span><button class="btn" type="button" id="goReg">ยังไม่มีบัญชี? สมัครที่ KPS-MAIN</button>') + '</section>' +
+  $('#view').innerHTML = band() + '<main class="wrap"><section class="card gate"><h2>เริ่มใช้งาน KPS-CONT</h2><p class="sub">บันทึกผลการตรวจสนามบินประจำวันของ Controller / RSU · ต้องเข้าสู่ระบบด้วยบัญชี KPS-ID (บัญชีเดียวกับ KPS-DGR / KPS-HZR) ชื่อผู้ตรวจขึ้นให้อัตโนมัติ</p>' +
+    (S.demo ? '<p class="note">' + esc(S.demo) + '</p>' : '') + '<button class="btn pri" type="button" id="goLogin">เข้าสู่ระบบด้วย KPS-ID</button>' + (S.gateNote ? '<p class="err" role="alert">' + esc(S.gateNote) + '</p>' : '') + (S.demo ? '' : '<button class="btn" type="button" id="goReg">ยังไม่มีบัญชี? สมัครที่ KPS-MAIN</button>') + '</section>' +
     '<p class="ver">KPS-CONT v' + esc(CONT.VERSION) + (MODE === 'demo' ? ' · โหมดสาธิต · ไม่ส่ง Telegram' : '') + '</p></main>';
   $('#goLogin').onclick = function () { KIDC.goLogin('CONT'); };
   if (S.demo) return;
   $('#goReg').onclick = function () { KIDC.goRegister('CONT'); };
-  $('#goGuest').onclick = function () { KIDC.setGuest(); S.guest = true; F = null; render(); };
 }
 function band() {
-  var u = S.user, chip = u ? esc(u.name.split(' ')[0]) + (u.isDev ? ' · DEV' : (u.appRole ? ' · ' + esc(u.appRole) : '')) : (S.guest ? 'ไม่ได้เข้าสู่ระบบ' : '');
+  var u = S.user, chip = u ? esc(u.name.split(' ')[0]) + (u.isDev ? ' · DEV' : (u.appRole ? ' · ' + esc(u.appRole) : '')) : '';
   var tab = function (k, t) { return '<button type="button" role="tab" data-tab="' + k + '" aria-selected="' + (S.tab === k) + '">' + t + '</button>'; };
   return '<div class="band ct"><div class="wrap"><div class="brand"><b>KPS-CONT</b><small>Controller · RSU ตรวจสนามบิน</small></div>' + (chip ? '<button type="button" class="chipbtn" id="me"><span>' + chip + '</span></button>' : '') + KIDC.appButtonHtml('CONT') + KIDC.menuButtonHtml() + '</div>' +
-    (u ? '<div class="wrap tabs t5" role="tablist">' + tab('check', 'ตรวจ') + tab('log', 'ประวัติ') + tab('board', 'บอร์ด') + tab('stats', 'ผลการลงสนาม') + tab('hb', 'คู่มือ') + '</div>' : (S.guest ? '<div class="wrap tabs" role="tablist">' + tab('check', 'ตรวจ') + tab('log', 'ประวัติ') + tab('hb', 'คู่มือ') + '</div>' : '')) + '</div>';
+    (u ? '<div class="wrap tabs t5" role="tablist">' + tab('check', 'ตรวจ') + tab('hb', 'คู่มือ') + tab('board', 'บอร์ด') + tab('stats', 'ผลการขึ้นลงสนาม') + tab('log', 'Report Log') + '</div>' : '') + '</div>';
 }
 function accountModal() {
-  if (!S.user) {
-    modal('คุณยังไม่ได้เข้าสู่ระบบ', '<p class="sub">ไม่ระบุตัว: ส่งผลตรวจ ดูประวัติ (ไม่เห็นชื่อ) และอ่านคู่มือได้ · ลงชื่อใช้งานเพื่อรับสิทธิ์เพิ่ม: ชื่อขึ้นให้เอง บอร์ดขึ้น-ลง ผลการลงสนาม และเอกสาร รปป. ตามฐานะ</p><div class="btns"><button class="btn pri" type="button" id="gLogin">เข้าสู่ระบบด้วย KPS-ID</button><button class="btn" type="button" id="gExit">กลับหน้าแรก</button></div>', function (m) {
-      m.q('#gLogin').onclick = function () { KIDC.goLogin('CONT'); };
-      m.q('#gExit').onclick = function () { m.close(); dropDraft_(); KIDC.clearSession(); S.guest = false; F = null; render(); };
-    });
-    return;
-  }
   var u = S.user;
-  modal('บัญชีของคุณ', '<dl class="kv"><dt>ชื่อ</dt><dd>' + esc(u.name) + '</dd><dt>ฐานะ</dt><dd>' + esc(u.role) + (u.roleCode === 'IP' ? (u.roleVerified ? ' · <span class="pill ok">ยืนยันแล้ว</span>' : ' · <span class="pill warn">รอยืนยัน</span>') : '') + '</dd><dt>สิทธิ์ใน CONT</dt><dd>' + esc(u.isDev ? 'DEV (เหนือทุกสิทธิ์)' : (rightLabel(u) || 'ทั่วไป')) + '</dd><dt>คู่มือ RSU</dt><dd>' + (S.handbook ? 'เปิดได้' : 'ยังไม่มีสิทธิ์') + '</dd></dl>' +
+  modal('บัญชีของฉัน', '<dl class="kv"><dt>ชื่อ</dt><dd>' + esc(u.name) + '</dd><dt>ฐานะ</dt><dd>' + esc(u.role) + (u.roleCode === 'IP' ? (u.roleVerified ? ' · <span class="pill ok">ยืนยันแล้ว</span>' : ' · <span class="pill warn">รอยืนยัน</span>') : '') + '</dd><dt>สิทธิ์ใน CONT</dt><dd>' + esc(u.isDev ? 'DEV (เหนือทุกสิทธิ์)' : (rightLabel(u) || 'ทั่วไป')) + '</dd><dt>คู่มือ RSU</dt><dd>' + (S.handbook ? 'เปิดได้' : 'ยังไม่มีสิทธิ์') + '</dd></dl>' +
     '<div class="btns"><button class="btn idp" type="button" id="mAcc">จัดการบัญชีที่ KPS-MAIN</button><button class="btn" type="button" id="mLo">ออกจากระบบ</button></div>', function (m) {
     m.q('#mAcc').onclick = function () { KIDC.goAccount('CONT'); };
     m.q('#mLo').onclick = function () { F = null; busy(this, true); KIDC.signOut(function (t) { return api('logout', { token: t }); }).then(function () { dropDraft_(); forget(); m.close(); toast('ออกจากระบบแล้ว · ทุกแอปบนเครื่องนี้'); render(); }); };
@@ -1539,19 +1554,17 @@ function findDraft_() { try { var tk = draftTk_(), d = JSON.parse(draftBox_(tk).
 function newForm() {
   F = { tk: draftTk_(), id: 'C' + Date.now() + Array.from(crypto.getRandomValues(new Uint8Array(3)), function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join(''),
     name: '', date: bkk().date, checkType: S.lists.checkTypes[0], checkOther: '', rwy: '', marks: {}, notes: {}, suggestion: '', status: '', problems: '', autoText: '', tried: false };
-  S.started = Date.now(); S.ev = 0; S.draftAt = 0;
+  S.draftAt = 0;
 }
 function allKeys() { var a = []; S.lists.groups.forEach(function (g) { g.items.forEach(function (x) { a.push(CONT.itemKey(g.key, x)); }); }); return a; }
 function renderCheck() {
-  if (!F) { var dr = findDraft_(); if (dr) { F = dr.F; S.started = Date.now(); S.ev = 0; S.draftAt = dr.at; } else newForm(); }
+  if (!F) { var dr = findDraft_(); if (dr) { F = dr.F; S.draftAt = dr.at; } else newForm(); }
   var L = S.lists, today = bkk().date;
   var chips = function (id, list, cur, attr) { return '<div class="chips" id="' + id + '">' + list.map(function (x) { return '<button type="button" class="chip" data-' + attr + '="' + esc(x) + '" aria-pressed="' + (cur === x) + '">' + esc(x) + '</button>'; }).join('') + '</div>'; };
-  var h = (S.user ? '' : '<section class="card lock"><h3>โหมดไม่ระบุตัว</h3><p class="sub">ลงชื่อใช้งานเพื่อรับสิทธิ์เพิ่ม: ชื่อผู้ตรวจขึ้นให้เอง เห็นชื่อในประวัติ บอร์ดขึ้น-ลง ผลการลงสนาม และเอกสาร รปป. ตามฐานะ</p><button class="btn idp sm" type="button" id="gLogin2">ลงชื่อใช้งานด้วย KPS-ID</button></section>') +
-    (S.draftAt ? '<section class="card draft"><p class="sub">กู้แบบตรวจที่กรอกค้างไว้ (บันทึกไว้ ' + new Date(S.draftAt + 7 * 3600e3).toISOString().slice(11, 16) + ' น.) · ตรวจทานแล้วส่งต่อได้เลย</p><div class="btns"><button class="btn sm" type="button" id="drNo">เริ่มใหม่</button></div></section>' : '') +
-    '<form id="cf" class="sec" novalidate><input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+  var h =     (S.draftAt ? '<section class="card draft"><p class="sub">กู้แบบตรวจที่กรอกค้างไว้ (บันทึกไว้ ' + new Date(S.draftAt + 7 * 3600e3).toISOString().slice(11, 16) + ' น.) · ตรวจทานแล้วส่งต่อได้เลย</p><div class="btns"><button class="btn sm" type="button" id="drNo">เริ่มใหม่</button></div></section>' : '') +
+    '<form id="cf" class="sec" novalidate>' +
     '<section class="card"><header><span class="n">1</span><h3>ผู้ตรวจและการตรวจ</h3></header>' +
-    (S.user ? '<div class="fld"><span class="lbl">ผู้ตรวจ</span><div class="ro">' + esc(S.user.name) + (S.user.role ? ' · ' + esc(S.user.role) : '') + '</div><span class="hint">ชื่อจาก KPS-ID (แก้ที่ KPS-MAIN)</span></div>'
-      : '<div class="fld"><label class="req" for="nm">ยศ ชื่อ นามสกุล ผู้ตรวจ</label><input id="nm" type="text" maxlength="80" autocomplete="name" placeholder="เช่น ร.ต.สมชาย ใจดี" value="' + esc(F.name) + '"><span class="hint">ไม่ได้เข้าสู่ระบบ: ต้องพิมพ์ชื่อทุกครั้ง · ข้อความรายงานจะมีป้าย [ไม่ได้เข้าสู่ระบบ]</span></div>') +
+    '<div class="fld"><span class="lbl">ผู้ตรวจ</span><div class="ro">' + esc(S.user.name) + (S.user.role ? ' · ' + esc(S.user.role) : '') + '</div><span class="hint">ชื่อจาก KPS-ID (แก้ที่ KPS-MAIN)</span></div>' +
     '<div class="fld"><label class="req" for="dt">วันที่ตรวจ</label><input id="dt" type="date" min="' + addDays(today, -30) + '" max="' + today + '" value="' + esc(F.date) + '"></div>' +
     '<div class="fld"><span class="lbl req">การตรวจ</span>' + chips('ctp', L.checkTypes, F.checkType, 'ct') + '</div>' +
     '<div class="fld" id="otw"' + (F.checkType === 'ตรวจสอบอื่นๆ' ? '' : ' hidden') + '><label class="req" for="ot">ระบุการตรวจอื่น ๆ</label><input id="ot" type="text" maxlength="80" value="' + esc(F.checkOther) + '"></div>' +
@@ -1568,11 +1581,10 @@ function renderCheck() {
   h += '<section class="card"><header><span class="n">' + (L.groups.length + 2) + '</span><h3>สถานภาพสนามบินและข้อขัดข้อง</h3></header>' +
     '<div class="fld"><span class="lbl req">สถานภาพสนามบิน</span><div class="opts" id="sts">' + L.statuses.map(function (s, i) { return '<button type="button" class="opt" data-s="' + i + '" aria-pressed="' + (F.status === s) + '">' + esc(s) + '</button>'; }).join('') + '</div></div>' +
     '<div class="fld"><label for="pb" id="pbl">ข้อขัดข้อง</label><textarea id="pb" maxlength="3000" placeholder="ถ้าทุกข้อเรียบร้อยเว้นว่างได้ (ส่งเป็น “ไม่มี”)">' + esc(F.problems) + '</textarea><span class="hint" id="pbh"></span></div></section>' +
-    '<section class="card"><header><span class="n">' + (L.groups.length + 3) + '</span><h3>ข้อเสนอแนะถึง นภบ.</h3></header><div class="fld"><label for="sg">ข้อเสนอแนะ (ไม่บังคับ)</label><textarea id="sg" maxlength="2000" placeholder="เช่น อุปกรณ์ที่ควรเพิ่ม วิธีปฏิบัติที่ควรปรับ">' + esc(F.suggestion || '') + '</textarea><span class="hint">ส่งเข้ากล่องข้อความของ นภบ. และ DEV ใน KPS-FSO เท่านั้น · ไม่อยู่ในข้อความรายงานและประวัติ</span></div></section>' +
+    '<section class="card"><header><span class="n">' + (L.groups.length + 3) + '</span><h3>ข้อเสนอแนะถึง นภบ.</h3></header><div class="fld"><label for="sg">ข้อเสนอแนะ (ไม่บังคับ)</label><textarea id="sg" maxlength="2000" placeholder="เช่น อุปกรณ์ที่ควรเพิ่ม วิธีปฏิบัติที่ควรปรับ">' + esc(F.suggestion || '') + '</textarea><span class="hint">ส่งเข้ากล่องข้อความของ นภบ. และ DEV ใน KPS-FSO เท่านั้น · ไม่อยู่ในข้อความรายงานและ Report Log</span></div></section>' +
     '<div class="err" id="fE" role="alert"></div><div class="btns"><button class="btn" type="button" id="fClr">ล้างแบบ</button><button class="btn pri" type="button" id="fGo">ตรวจทานก่อนส่ง</button></div></form>' +
     '<p class="ver">KPS-CONT v' + esc(CONT.VERSION) + (MODE === 'demo' ? ' · โหมดสาธิต · ไม่ส่ง Telegram' : '') + '</p>';
   $('#ctMain').innerHTML = h;
-  var gl = $('#gLogin2'); if (gl) gl.onclick = function () { KIDC.goLogin('CONT'); };
   var dn = $('#drNo'); if (dn) dn.onclick = function () { dropDraft_(); F = null; S.draftAt = 0; renderCheck(); };
   bindCheck(); progress(); problemHint();
 }
@@ -1590,9 +1602,8 @@ function noteHtml(k, name, id) {
   return '<div class="inote"' + (isBad(k) ? '' : ' hidden') + '><label class="req" for="' + id + '">ข้อขัดข้องคืออะไร</label><textarea id="' + id + '" data-n="' + esc(k) + '" maxlength="300" rows="2" placeholder="ระบุข้อขัดข้องของ ' + esc(name) + '">' + esc(F.notes[k] || '') + '</textarea></div>';
 }
 function bindCheck() {
-  var form = $('#cf'); form.addEventListener('pointerdown', function () { S.ev++; }, true); form.addEventListener('keydown', function () { S.ev++; }, true);
+  var form = $('#cf');
   ['click', 'input', 'change'].forEach(function (ev) { form.addEventListener(ev, function () { setTimeout(keepDraft_, 0); }); });
-  var nm = $('#nm'); if (nm) nm.oninput = function () { F.name = this.value; };
   $('#dt').onchange = function () { F.date = this.value; };
   $$('#ctp .chip').forEach(function (b) { b.onclick = function () { F.checkType = b.dataset.ct; $$('#ctp .chip').forEach(function (c) { c.setAttribute('aria-pressed', c === b); }); $('#otw').hidden = F.checkType !== 'ตรวจสอบอื่นๆ'; }; });
   $('#ot').oninput = function () { F.checkOther = this.value; };
@@ -1631,36 +1642,27 @@ function problemHint() {
   $('#pbh').textContent = bad && st === 0 ? 'มีข้อไม่เรียบร้อย ' + bad + ' รายการ แต่เลือก “ไม่มีข้อขัดข้อง” — ตรวจสถานภาพอีกครั้ง' :
     need ? 'ระบุข้อขัดข้องและการแก้ไข (ระบบเติมรายการที่ไม่เรียบร้อยให้แล้ว เพิ่มรายละเอียดได้)' : 'ทุกข้อเรียบร้อย: เว้นว่างได้ ระบบส่งเป็น “ไม่มี”';
 }
-function draft() { return { id: F.id, name: S.user ? S.user.name : F.name, date: F.date, checkType: F.checkType, checkOther: F.checkOther, rwy: F.rwy, marks: F.marks, notes: F.notes || {}, suggestion: F.suggestion || '', status: F.status, problems: F.problems }; }
+function draft() { return { id: F.id, name: S.user.name, date: F.date, checkType: F.checkType, checkOther: F.checkOther, rwy: F.rwy, marks: F.marks, notes: F.notes || {}, suggestion: F.suggestion || '', status: F.status, problems: F.problems }; }
 function review() {
-  var v = CONT.validateCheck(draft(), bkk().date, !S.user, S.lists.groups), list = [];
+  var v = CONT.validateCheck(draft(), bkk().date, false, S.lists.groups), list = [];
   for (var k in v.errors) list.push(v.errors[k]);
   allKeys().forEach(function (k) { var row = itemRow(k); if (row) { var nn = isBad(k) && String((F.notes || {})[k] || '').trim().length < 3; row.classList.toggle('miss', !F.marks[k] || nn); row.classList.toggle('nonote', nn); } });
   $('#fE').textContent = list.length ? 'ยังขาด: ' + list.join(' · ') : '';
   if (list.length) { var first = $('.item.miss') || $('#fE'); first.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
-  var c = v.check, probs = CONT.problemDetails(c.marks, c.notes, S.lists.groups).map(CONT.problemLine), text = CONT.message(Object.assign({}, c, { guest: S.user ? '' : '1' }));
+  var c = v.check, probs = CONT.problemDetails(c.marks, c.notes, S.lists.groups).map(CONT.problemLine), text = CONT.message(c);
   modal('ตรวจทานก่อนส่ง', summaryKv(c, probs.length) + (probs.length ? '<h3>รายการที่ไม่เรียบร้อย / ไม่มี</h3><ul class="probs">' + probs.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul><p class="note">ข้อขัดข้องส่งเข้ากล่องข้อความของ นภบ. และ DEV (KPS-FSO) ด้วย</p>' : '') +
     (c.suggestion ? '<h3>ข้อเสนอแนะถึง นภบ.</h3><div class="msg">' + esc(c.suggestion) + '</div>' : '') +
     '<h3>ข้อความรายงาน (Telegram Topic 12 และคัดลอกไป LINE)</h3><div class="msg">' + esc(text) + '</div><p class="note">ยังไม่ส่ง Telegram จริงจนกว่าจะสรุปเรื่องหน้าเว็บ</p>' +
-    '<div class="err" id="rvE" role="alert"></div><div id="rvG" hidden><div class="fld"><label class="req" for="rvNm">ยศ ชื่อ นามสกุล ผู้ตรวจ</label><input id="rvNm" type="text" maxlength="80" autocomplete="name"><span class="hint">ส่งใบเดิมแบบไม่ระบุตัว · ข้อความรายงานจะมีป้าย [ไม่ได้เข้าสู่ระบบ]</span></div><button class="btn" type="button" id="rvAnon">ส่งแบบไม่ระบุตัวด้วยใบเดิม</button></div>' +
+    '<div class="err" id="rvE" role="alert"></div>' +
     '<div class="btns"><button class="btn" type="button" id="rvBack">แก้ไข</button><button class="btn pri" type="button" id="rvOk">ยืนยันส่ง</button></div>', function (m) {
     m.q('#rvBack').onclick = m.close;
     m.q('#rvOk').onclick = function () {
-      send(m.q('#rvOk'), !S.user);
+      send(m.q('#rvOk'));
     };
-    m.q('#rvAnon').onclick = function () {
-      var nm = m.q('#rvNm').value.trim();
-      if (nm.length < 2) { m.q('#rvE').textContent = 'พิมพ์ ยศ ชื่อ นามสกุล ของผู้ตรวจ'; return; }
-      send(m.q('#rvAnon'), true, nm);
-    };
-    function send(b, anon, name) {
-      if (m.q('#rvOk').disabled || m.q('#rvAnon').disabled) return;
+    function send(b) {
+      if (m.q('#rvOk').disabled) return;
       busy(b, true, 'กำลังส่ง…'); m.q('#rvE').textContent = '';
-      (anon ? solvePow() : Promise.resolve(null)).then(function (pow) {
-        var hp = $('#cf [name=website]');
-        return api('submit', { token: anon ? '' : token(), check: Object.assign(draft(), name ? { name: name } : {}), pow: pow || undefined, human: { ms: Date.now() - S.started, ev: S.ev, hp: hp ? hp.value : '' } });
-      }).then(function (res) {
-        if (!res.ok && res.code === 'KID') m.q('#rvG').hidden = false; /* ผู้ใช้เลือกเอง ไม่ส่งอัตโนมัติ · รหัสใบเดิม หลังบ้านจึงไม่บันทึกซ้ำ */
+      api('submit', { token: token(), check: draft() }).then(function (res) {
         if (!res.ok) { var f = res.fields ? Object.keys(res.fields).map(function (x) { return res.fields[x]; }).join(' · ') : ''; throw new Error(res.error + (f ? ': ' + f : '')); }
         m.close(); dropDraft_(); F = null; S.draftAt = 0; renderCheck(); done(res); refreshOpen();
       }).catch(function (x) { busy(b, false); m.q('#rvE').textContent = x.message; });
@@ -1668,13 +1670,13 @@ function review() {
   });
 }
 function summaryKv(c, nBad) {
-  var rows = [['ผู้ตรวจ', c.name + (S.user ? '' : ' (ไม่ได้เข้าสู่ระบบ)')], ['วันที่', thDate(c.date)], ['การตรวจ', c.checkType + (c.checkOther ? ' (' + c.checkOther + ')' : '')], ['RWY/RSU', c.rwy],
+  var rows = [['ผู้ตรวจ', c.name], ['วันที่', thDate(c.date)], ['การตรวจ', c.checkType + (c.checkOther ? ' (' + c.checkOther + ')' : '')], ['RWY/RSU', c.rwy],
     ['ผลตรวจ', allKeys().length + ' รายการ · ' + (nBad ? 'ไม่เรียบร้อย/ไม่มี ' + nBad : 'เรียบร้อยทุกข้อ')], ['สถานภาพ', c.status], ['ข้อขัดข้อง', c.problems]];
   return '<dl class="kv">' + rows.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>';
 }
 function done(res) {
   modal('บันทึกผลการตรวจแล้ว', '<p class="sub">ขั้นต่อไป: กด “คัดลอกข้อความ” แล้วเปิดกลุ่ม LINE ประสาน SOF วางข้อความเพื่อแจ้งก่อนเริ่มบิน</p><div class="msg" id="dMsg">' + esc(res.message) + '</div>' +
-    '<div class="btns"><button class="btn pri" type="button" id="dCopy">📋 คัดลอกข้อความ</button>' + lineBtn() + '</div><p class="note">Telegram Topic 12 ยังปิดอยู่จนกว่าจะสรุปเรื่องหน้าเว็บ</p><div class="btns">' + (S.user ? '<button class="btn" type="button" id="dLog">ดูประวัติ</button>' : '') + '<button class="btn" type="button" id="dX">ปิด</button></div>', function (m) {
+    '<div class="btns"><button class="btn pri" type="button" id="dCopy">📋 คัดลอกข้อความ</button>' + lineBtn() + '</div><p class="note">Telegram Topic 12 ยังปิดอยู่จนกว่าจะสรุปเรื่องหน้าเว็บ</p><div class="btns">' + (S.user ? '<button class="btn" type="button" id="dLog">ดู Report Log</button>' : '') + '<button class="btn" type="button" id="dX">ปิด</button></div>', function (m) {
     m.q('#dCopy').onclick = function () { copyText(res.message); };
     var dl = m.q('#dLog'); if (dl) dl.onclick = function () { m.close(); S.tab = 'log'; render(); };
     m.q('#dX').onclick = m.close;
@@ -1689,7 +1691,7 @@ function renderLog() {
   api('log', { token: token(), month: S.month }).then(function (r) {
     if (!r.ok) { $('#ctMain').innerHTML = '<p class="err">' + esc(r.error) + '</p>'; return; }
     S.rows = r.rows; S.admin = r.admin;
-    $('#ctMain').innerHTML = '<section class="filters"><h2>ประวัติการตรวจ</h2><div class="fld"><label for="lm">เดือน (เว้นว่าง = ทั้งหมด)</label><input id="lm" type="month" value="' + esc(S.month) + '"></div>' +
+    $('#ctMain').innerHTML = '<section class="filters"><h2>Report Log</h2><div class="fld"><label for="lm">เดือน (เว้นว่าง = ทั้งหมด)</label><input id="lm" type="month" value="' + esc(S.month) + '"></div>' +
       '<p class="sub">' + S.rows.length + ' รายการ' + (S.admin ? ' · คุณมีสิทธิ์ ' + esc(rightLabel(S.user)) + ' (ลบได้)' : '') + '</p></section><div class="sec">' +
       (S.rows.length ? S.rows.map(function (x) { var n = (x.problemList || []).length; return '<button type="button" class="rep" data-r="' + esc(x.id) + '"><span class="t"><b>' + thDate(x.date) + ' · ' + esc(x.rwy) + '</b>' + statusPill(x.status) + '</span><span class="m"><span>' + esc(x.name) + '</span><span>·</span><span>' + esc(x.checkType) + '</span>' + (n ? '<span>· ไม่เรียบร้อย ' + n + '</span>' : '') + (x.guest === '1' ? '<span class="pill warn">ไม่ได้เข้าสู่ระบบ</span>' : '') + (x.schema === 'F' ? '<span class="pill">จากฟอร์มเดิม</span>' : '') + '</span></button>'; }).join('') : '<p class="empty">ยังไม่มีผลการตรวจในช่วงนี้</p>') + '</div>';
     $('#lm').onchange = function () { S.month = this.value; renderLog(); };
@@ -1727,13 +1729,12 @@ function renderHb() {
   function draw() {
     var lockNote = '';
     if (!S.hb.full) {
-      var why = !u ? 'ลงชื่อใช้งานเพื่อรับสิทธิ์เพิ่ม' : (u.roleCode === 'IP' && !u.roleVerified ? 'ฐานะ IP ของคุณยังรอผู้ดูแลยืนยัน' : 'บัญชีของคุณ (ฐานะ ' + (u.role || '-') + ') ยังไม่มีสิทธิ์เปิดเอกสาร');
-      lockNote = '<section class="card lock"><h3>🔒 เอกสาร รปป. ที่แนบ เปิดได้เฉพาะ IP ที่ยืนยันแล้ว, หน.ผู้ควบคุม หรือ DEV</h3><p class="sub">' + esc(why) + ' · เนื้อหาหน้าที่ Controller ด้านล่างอ่านได้ทุกคน</p>' +
-        '<div class="btns">' + (u ? '<button class="btn idp" type="button" id="hbAcc">จัดการบัญชีที่ KPS-MAIN</button>' : '<button class="btn pri" type="button" id="hbLogin">ลงชื่อใช้งานด้วย KPS-ID</button>') + '</div></section>';
+      var why = u.roleCode === 'IP' && !u.roleVerified ? 'ฐานะ IP ของคุณยังรอผู้ดูแลยืนยัน' : 'บัญชีของฉัน (ฐานะ ' + (u.role || '-') + ') ยังไม่มีสิทธิ์เปิดเอกสาร';
+      lockNote = '<section class="card lock"><h3>🔒 เอกสาร รปป. ที่แนบ เปิดได้เฉพาะ IP ที่ยืนยันแล้ว, หน.ผู้ควบคุม หรือ DEV</h3><p class="sub">' + esc(why) + ' · เนื้อหาหน้าที่ Controller ด้านล่างอ่านได้ทุกคนที่เข้าสู่ระบบ</p>' +
+        '<div class="btns"><button class="btn idp" type="button" id="hbAcc">จัดการบัญชีที่ KPS-MAIN</button></div></section>';
     }
-    main.innerHTML = lockNote + HB_UI.render(S.hb, u ? S.line : '', !u); HB_UI.bind(main);
+    main.innerHTML = lockNote + HB_UI.render(S.hb, S.line); HB_UI.bind(main);
     var a = $('#hbAcc'); if (a) a.onclick = function () { KIDC.goAccount('CONT'); };
-    var l = $('#hbLogin'); if (l) l.onclick = function () { KIDC.goLogin('CONT'); };
   }
   if (S.hb && S.hb.full === S.handbook) return draw();
   main.innerHTML = '<p class="hint">กำลังโหลดคู่มือ…</p>';
@@ -1747,13 +1748,14 @@ function renderHb() {
 $('#view').innerHTML = '<main class="wrap"><p class="hint">กำลังโหลด…</p></main>';
 window.CONT_UI = { ask: ask, api: api, token: token, toast: toast, modal: modal, esc: esc, busy: busy, thDate: thDate, copyText: copyText, S: S };
 /* เมนูกลาง (KIDC จาก KPS-ID): แจ้งปัญหา → KPS-MAIN · กดเวอร์ชัน 5 ครั้ง = แผงผู้พัฒนา (DEV) */
-KIDC.setup({ app: 'CONT', version: CONT.VERSION, mode: MODE, user: function () { return S.user; }, tab: function () { return S.tab; },
+KIDC.setup({ app: 'CONT', version: CONT.VERSION, mode: MODE, user: function () { var u = S.user; return u ? { id: u.id, name: u.name, isDev: u.isDev, role: u.roleCode, appRoles: { CONT: u.appRole, HZR: u.hzrRole } } : null; }, /* รูปที่ KIDC ใช้ซ่อน / แสดง CONT และ FSO ในเมนู */ tab: function () { return S.tab; },
   issue: function (rec) { return api('issue', { token: token(), issue: rec, deviceId: KIDC.deviceId() }); },
   devData: function () { return api('devPanel', { token: token() }); },
   issueSet: function (id, st) { return api('devIssueSet', { token: token(), id: id, status: st }); } });
-load().then(function () { if (!S.user && !S.demo && KIDC.isGuest()) S.guest = true; /* เลือกโหมดไม่ระบุตัวตนไว้แล้ว (จากแอปใดก็ได้ / KPS-MAIN) */ render(); }).catch(function (e) { $('#view').innerHTML = '<main class="wrap"><p class="err">' + esc(e.message) + '</p></main>'; });
+load().then(function () { render(); }).catch(function (e) { $('#view').innerHTML = '<main class="wrap"><p class="err">' + esc(e.message) + '</p></main>'; });
 })();
 
 </script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.4';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
