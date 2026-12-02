@@ -1000,6 +1000,7 @@ html:not([data-boot]) .bootfail{display:block;visibility:hidden;animation:bootsh
           <button class="btn" type="button" id="csvBtn"><svg class="i"><use href="#i-down"/></svg>ดาวน์โหลด CSV</button>
           <button class="btn" type="button" id="csvCopyBtn"><svg class="i"><use href="#i-copy"/></svg>คัดลอก CSV</button>
           <button class="btn dng hide" type="button" id="delSelBtn" disabled><svg class="i"><use href="#i-trash"/></svg>ลบที่เลือก</button>
+          <button class="btn hide" type="button" id="binBtn"><svg class="i"><use href="#i-sync"/></svg>ถังกู้คืน</button>
         </div></div>
       <div class="row">
         <div class="seg sm" id="logSeg">
@@ -1858,7 +1859,7 @@ var WCR = (function () {
     Releases: ['id', 'createdAt', 'version', 'notes', 'fileId', 'bytes', 'uploadedBy'],
     Audit: ['time', 'action', 'actor', 'detail'],
     Alerts: ['reportId', 'date', 'time', 'windows', 'species', 'createdAt', 'cancelledAt', 'cancelledBy'],
-    ReportPhotos: ['id', 'reportId', 'fileId', 'createdAt', 'status', 'species', 'date', 'uploader'],
+    ReportPhotos: ['id', 'reportId', 'fileId', 'createdAt', 'status', 'species', 'date', 'uploader', 'folder'], /* folder = โฟลเดอร์ที่ไฟล์อยู่: bird / other / old (โฟลเดอร์ก่อนแยกประเภท) · ว่าง = รูปก่อนมีคอลัมน์นี้ */
     UserPrefs: ['userId', 'badgePick', 'tutorial', 'updatedAt'],
     Surveys: ['id', 'createdAt', 'date', 'time', 'windowId', 'areas', 'userId'],
     BirdQ: ['id', 'date', 'time', 'species', 'name', 'count', 'place', 'on', 'at']
@@ -1871,8 +1872,8 @@ var WCR = (function () {
     'locKey', 'locLabel', 'locGroup', 'locMult', 'altitude', 'score', 'reporterId', 'anonymous', 'lat', 'lng', 'alert'];
   var ISSUE_STATUS = { UNREAD: 'ยังไม่อ่าน', ACCEPTED: 'รับเรื่องไปแก้ไข', URGENT: 'เร่งด่วน', FIXED: 'แก้ไขแล้ว' };
   var ANON_DAYS = 30;
-  var READ_ACTIONS = { bootstrap: 1, challenge: 1, status: 1, getData: 1, whoIs: 1, usernameFree: 1, resume: 1, photos: 1, devStatus: 1, devOverview: 1, reportPhoto: 1, devPhotos: 1 };
-  var PHOTO_KEEP_DAYS = 365, PHOTO_CELL = 48000;
+  var READ_ACTIONS = { bootstrap: 1, challenge: 1, status: 1, getData: 1, whoIs: 1, usernameFree: 1, resume: 1, photos: 1, devStatus: 1, devOverview: 1, reportPhoto: 1, devPhotos: 1, binList: 1 };
+  var PHOTO_KEEP_DAYS = 730, PHOTO_CELL = 48000; /* รูปเก็บ 2 ปี แล้วงานรายคืนย้ายลงถังขยะ Drive (ผู้ใช้ 2026-12-02) */
   var DEVICE_TTL_DAYS = 180;
 
   /* ---------------- แจ้งเตือน Telegram ---------------- */
@@ -1973,6 +1974,8 @@ var WCR = (function () {
 
   /* ข้อความบอกว่าใครลบรายงาน / ยกเลิก ALERT ได้ — ต้องตรงกับ canDelete / canAtc (t380 ตรวจทั้งสองโหมด) */
   var RIGHTS_TH = { central: 'ATC ที่ DEV ยืนยันฐานะแล้ว, นภบ., ผช.นภบ. ที่เป็น IP ยืนยันฐานะแล้ว และ DEV', local: 'ATC ที่ DEV ยืนยันฐานะแล้ว' };
+  /* ลบรายงาน (บัญชี KPS-ID ผู้ใช้ 2026-12-02): สิทธิ์มาจาก KPS-ID delRight — ข้อความนี้แค่บอกผู้ใช้ · กู้คืนจากถัง = canRestore ของ KPS-ID */
+  var DEL_TH = { central: 'IP / ATC ที่ยืนยันฐานะแล้ว, ผช.นภบ., นภบ. และ DEV', local: RIGHTS_TH.local }, RESTORE_TH = 'DEV และ นภบ.';
   
 
   return {
@@ -1996,7 +1999,7 @@ var WCR = (function () {
     buildIndex: buildIndex, windowValue: windowValue, riskLevel: riskLevel, RISK: RISK, MIN_DATA: MIN_DATA, SURVEY_AREAS: SURVEY_AREAS, surveyWindow: surveyWindow, THR: THR, flyNo: flyNo, strikeT: strikeT, strikeLam0: strikeLam0, thrNow: thrNow, thrDays: thrDays, thrOn: thrOn, currentStatus: currentStatus, forecast: forecast,
     rankColors: rankColors,
     leaderboard: leaderboard, allTimeBoards: allTimeBoards, reportCounts: reportCounts,
-    TABLES: TABLES, TABLE_TH: TABLE_TH, REPORT_FIELDS: REPORT_FIELDS, ISSUE_STATUS: ISSUE_STATUS, RIGHTS_TH: RIGHTS_TH
+    TABLES: TABLES, TABLE_TH: TABLE_TH, REPORT_FIELDS: REPORT_FIELDS, ISSUE_STATUS: ISSUE_STATUS, RIGHTS_TH: RIGHTS_TH, DEL_TH: DEL_TH, RESTORE_TH: RESTORE_TH
   };
 })();
 
@@ -2446,6 +2449,7 @@ const S = {
 };
 function isUser() { return !!(S.user && S.token); }
 function rightsTh() { return W.RIGHTS_TH[S.idMode === 'central' ? 'central' : 'local']; }
+function delTh() { return W.DEL_TH[S.idMode === 'central' ? 'central' : 'local']; }
 /* โหมดบัญชีกลาง — Badge ใช้ยอดรวม DGR + HZR จาก KPS-ID */
 function kidTotal(uid, k) { const u = S.users[uid] || (S.user && S.user.id === uid ? S.user : null); return S.idMode === 'central' && u && u[k] !== undefined ? Number(u[k]) || 0 : null; }
 function countOf(uid) { const t = kidTotal(uid, 'reportTotal'); return t !== null ? t : (isUser() ? (S.counts[uid] || 0) : 0); }
@@ -3667,6 +3671,7 @@ function updateUserUi() {
   $('#anonCard').classList.add('hide');
   $('#surveyBtn').classList.toggle('hide', !logged);
   $('#delSelBtn').classList.toggle('hide', !S.perms.del);
+  $('#binBtn').classList.toggle('hide', !S.perms.restore); /* ถังกู้คืน: DEV / นภบ. (canRestore จาก KPS-ID) */
   document.body.classList.toggle('candel', !!S.perms.del);
   syncTabs(); if (S.view && !canView(S.view)) go('report', true);
 }
@@ -4120,7 +4125,7 @@ function renderLog() {
     return `<tr class="${LOG.sel.has(r.id) ? 'sel' : ''}"><td class="delcol"><input type="checkbox" data-sel="${r.id}" ${LOG.sel.has(r.id) ? 'checked' : ''} aria-label="เลือก"></td>
       <td class="nw">${W.thDate(r.date)} ${esc(r.time)}</td><td class="nw">${w ? w.label : 'นอกเวลา'}</td><td>${esc(r.species)}${W.isTrue(r.alert) ? ' <span class="tag lvX">ALERT</span>' : ''}</td><td>${r.category === 'HAZARD' ? `<span class="tag lv${r.sizeClass}">${W.LEVEL_TH[r.sizeClass] || ''}</span>` : (W.SIZE_LABEL[r.sizeClass] || '')}</td>
       <td class="n">${fmt(r.quantity)}</td><td>${esc(r.locLabel)}</td><td class="nw">${esc(r.altitude)}</td><td class="n"><b>${fmt(r.score)}</b></td>
-      <td>${r.reporterId ? nameHtml(r.reporterId) : esc(nameOf(r))}</td><td class="delcol"><button class="btn sm dng" type="button" data-del="${r.id}" aria-label="ลบ">${ic('trash')}</button></td></tr>`;
+      <td>${r.reporterId ? nameHtml(r.reporterId) : esc(nameOf(r))}</td><td class="delcol"><span class="row" style="gap:4px;flex-wrap:nowrap">${canEditRow(r) ? `<button class="btn sm" type="button" data-edit="${r.id}" aria-label="แก้ไข">${ic('pen')}</button>` : ''}<button class="btn sm dng" type="button" data-del="${r.id}" aria-label="ลบ">${ic('trash')}</button></span></td></tr>`;
   }).join('') : '<tr><td colspan="11" class="hint" style="text-align:center;padding:24px">ไม่มีรายการในช่วงนี้</td></tr>';
   labelStack($('#v-log'));
   $('#logMore').classList.toggle('hide', rows.length <= show.length);
@@ -4150,18 +4155,128 @@ function downloadText(name, text) {
     navigator.clipboard && navigator.clipboard.writeText(text.replace(/^\ufeff/, '')).then(() => toast('ดาวน์โหลดไม่ได้ในหน้านี้ — คัดลอก CSV ไปคลิปบอร์ดแล้ว', 'ok'), () => toast('ดาวน์โหลดไม่สำเร็จ', 'bad'));
   }
 }
+/** วิธีลบตามสิทธิ์: 'free' = ลบได้เลย (นภบ. / ผช.นภบ. ที่เป็น IP / DEV) · 'code' = ใส่รหัสลบของ KPS-ID (รหัสเดียวทุกแอปที่ DEV ตั้ง) · 'local' = บัญชีเดิม ใช้รหัสขอลบของ DGR */
+function delMode() { return S.idMode !== 'central' ? 'local' : S.perms.delCode ? 'code' : 'free'; }
+/** ส่งคำสั่งลบ → สำเร็จ = เอาออกจากหน้าจอทันที (ลงถังกู้คืน 30 วัน) · คืนข้อความผิดพลาด หรือ '' */
+async function delSend(ids, body) {
+  const r = await api('deleteReports', Object.assign({ ids, deviceId: deviceId(), token: S.token }, body));
+  if (!r.ok) return r.error;
+  if (!r.deleted.length) { sync(true); return 'ไม่พบรายการนี้ในฐานข้อมูล (อาจถูกลบจากเครื่องอื่นหรือในชีทไปแล้ว) — กำลังโหลดข้อมูลใหม่'; }
+  const del = new Set(r.deleted); S.reports = S.reports.filter(x => !del.has(x.id)); del.forEach(i => LOG.sel.delete(i));
+  dataChanged(); toast(`ลบแล้ว ${r.deleted.length} รายการ`, 'ok');
+  return '';
+}
 function deleteReports(ids) {
   if (!ids.length) return;
-  if (!S.perms.del) return toast('ลบข้อมูลได้เฉพาะ ' + rightsTh(), 'bad');
-  askPasscode('ยืนยันการลบข้อมูล', `ลบ <b>${ids.length}</b> รายการ · DEV กู้คืนได้ภายใน 30 วัน`,
-    `<p class="hint">ใช้รหัสขอลบข้อมูลที่ได้รับจาก DEV</p><label class="f" for="delReason">เหตุผล (ไม่บังคับ)</label><input class="in" id="delReason" data-extra="reason" maxlength="200" placeholder="เช่น รายงานซ้ำ">`,
-    async ({ pass, extra }) => {
-      const r = await api('deleteReports', { passHash: await pbkdf2Hex(pass, SALT.del), ids, reason: extra.reason, deviceId: deviceId(), token: S.token });
-      if (!r.ok) return r.error;
-      if (!r.deleted.length) { sync(true); return 'ไม่พบรายการนี้ในฐานข้อมูล (อาจถูกลบจากเครื่องอื่นหรือในชีทไปแล้ว) — กำลังโหลดข้อมูลใหม่'; }
-      const del = new Set(r.deleted); S.reports = S.reports.filter(x => !del.has(x.id)); del.forEach(i => LOG.sel.delete(i));
-      dataChanged(); toast(`ลบแล้ว ${r.deleted.length} รายการ`, 'ok');
-    });
+  if (!S.perms.del) return toast('ลบข้อมูลได้เฉพาะ ' + delTh(), 'bad');
+  const mode = delMode(), why = `<label class="f" for="delReason">เหตุผล (ไม่บังคับ)</label><input class="in" id="delReason" data-extra="reason" maxlength="200" placeholder="เช่น รายงานซ้ำ">`;
+  const desc = `ลบ <b>${ids.length}</b> รายการ · ลงถังกู้คืน 30 วัน (${mode === 'local' ? 'DEV' : W.RESTORE_TH} กู้คืนได้)`;
+  if (mode === 'free') {
+    const m = modal({ title: 'ยืนยันการลบข้อมูล', body: `<p class="sub">${desc}</p>${why}<div class="err" id="dfErr"></div>`,
+      foot: `<button class="btn" type="button" data-close>ยกเลิก</button><button class="btn dng" type="button" id="dfOk">${ic('trash')}ลบ</button>` });
+    m.q('#dfOk').onclick = async () => {
+      const b = m.q('#dfOk'); busy(b, true, 'กำลังลบ…');
+      let er; try { er = await delSend(ids, { reason: m.q('#delReason').value }); } catch (e) { er = e.message; }
+      busy(b, false); if (er) m.q('#dfErr').textContent = er; else m.close();
+    };
+    return;
+  }
+  askPasscode('ยืนยันการลบข้อมูล', desc,
+    `<p class="hint">${mode === 'code' ? 'ใส่รหัสลบที่ได้รับจาก DEV (รหัสเดียวใช้ทุกแอป · ผิด 5 ครั้งใน 15 นาทีระบบล็อก)' : 'ใช้รหัสขอลบข้อมูลที่ได้รับจาก DEV'}</p>${why}`,
+    async ({ pass, extra }) => delSend(ids, mode === 'code' ? { delCode: pass, reason: extra.reason } : { passHash: await pbkdf2Hex(pass, SALT.del), reason: extra.reason }));
+}
+/** กู้คืนจากถัง → ใส่กลับเข้า Report Log ทันที (ไม่ต้องรอโหลดใหม่) · คืน { ok, restored } หรือ { ok: false, error } */
+async function binRestore(ids) {
+  const x = await api('restoreReports', { token: S.token, ids });
+  if (!x.ok) return { ok: false, error: x.error };
+  const have = new Set(S.reports.map(o => o.id));
+  x.rows.forEach(a => { const o = rowObj(x.fields, a); if (!have.has(o.id)) { S.reports.push(o); have.add(o.id); } });
+  S.reports.sort(cmpId); dataChanged();
+  return { ok: true, restored: x.restored };
+}
+/** ถังกู้คืน (DEV / นภบ.): รายการที่ลบภายใน 30 วัน — ใครลบ เมื่อไร เหตุผล วันที่จะลบถาวร */
+async function showBin() {
+  const r = await api('binList', { token: S.token });
+  if (!r.ok) return toast(r.error, 'bad');
+  const th = t => { const x = Date.parse(t); return isNaN(x) ? '' : W.thDate(new Date(x + 7 * 36e5).toISOString().slice(0, 10)); };
+  const sel = new Set();
+  const m = modal({ title: 'ถังกู้คืน', wide: true, body: `<p class="sub">รายการที่ลบภายใน ${r.days} วัน · เกินกำหนดระบบลบถาวรเอง</p>` + (r.items.length ? `<div class="scroll"><table><thead><tr><th></th><th>รายงาน</th><th>ลบโดย</th><th>ลบเมื่อ</th><th>เหตุผล</th><th>ลบถาวร</th></tr></thead><tbody>${r.items.map(x => `<tr><td><input type="checkbox" data-bin="${esc(x.id)}" aria-label="เลือก ${esc(x.id)}"></td><td>${esc(W.thDate(x.date))} ${esc(x.time)} · ${esc(x.species)} × ${esc(x.quantity)} · ${esc(x.locLabel)}<br><small class="hint">${esc(x.reporterName)}</small></td><td>${esc(x.deletedBy)}</td><td class="nw">${esc(th(x.deletedAt))}</td><td>${esc(x.reason) || '—'}</td><td class="nw">${esc(th(x.purgeAt))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">ถังว่าง</p>') + '<div class="err" id="binErr"></div>',
+    foot: `<button class="btn" type="button" data-close>ปิด</button><button class="btn pri" type="button" id="binGo" disabled>${ic('sync')}กู้คืนที่เลือก</button>` });
+  m.el.addEventListener('change', e => { const c = e.target.closest('[data-bin]'); if (!c) return; if (c.checked) sel.add(c.dataset.bin); else sel.delete(c.dataset.bin); m.q('#binGo').disabled = !sel.size; });
+  m.q('#binGo').onclick = async () => {
+    const b = m.q('#binGo'); busy(b, true, 'กำลังกู้คืน…');
+    const x = await binRestore([...sel]); busy(b, false);
+    if (!x.ok) return void (m.q('#binErr').textContent = x.error);
+    m.close(); toast(`กู้คืนแล้ว ${x.restored} รายการ`, 'ok');
+  };
+}
+/** แก้ไขรายงาน (ปุ่มดินสอใน Report Log): editAll ของ KPS-ID แก้ได้ทุกรายงาน · นอกนั้นเฉพาะรายงานของตัวเองที่ลงชื่อ · ระดับร้ายแรง (ALERT / โดรน) แก้ไม่ได้ — หลังบ้านตรวจซ้ำทุกครั้ง */
+function canEditRow(r) { return !!S.user && !!r && !W.isTrue(r.alert) && r.sizeClass !== 'X' && (!!S.perms.editAll || (!!r.reporterId && r.reporterId === S.user.id && !W.isTrue(r.anonymous))); }
+/** ชนิดให้เลือก: ทุกชนิดของแบบฟอร์ม ยกเว้นระดับร้ายแรง (โดรน) · ค่า = หมวด|คีย์ · size = ต้องเลือกขนาด / ระดับ · name = ต้องระบุชื่อ */
+function editSpecies() {
+  const o = [];
+  ['BIRD', 'ANIMAL', 'HAZARD'].forEach(c => {
+    W.SPECIES.filter(x => x.cat === c && x.size !== 'X').forEach(x => o.push({ v: c + '|' + x.key, cat: c, label: x.name, size: !!x.level, name: !!x.desc }));
+    if (c === 'BIRD') o.push({ v: 'BIRD|unknown', cat: c, label: 'นกไม่ทราบชนิด', size: true, name: false });
+    if (c !== 'HAZARD') o.push({ v: c + '|other', cat: c, label: c === 'BIRD' ? 'นกอื่น ๆ (ระบุชนิด)' : 'สัตว์อื่น ๆ (ระบุชนิด)', size: true, name: true });
+  });
+  return o;
+}
+/** บริเวณให้เลือก: ทุกจุดบนผัง + บริเวณเดิมของรายงาน (รอบโรงเรียนที่ปักหมุดไว้ / พื้นที่ฝึกหลายพื้นที่ ใช้ของเดิม) */
+function editLocs(cur) {
+  const k = ['APRON'].concat(W.TWY_POINTS.map(p => 'TWY:' + p), ['03', '21'].flatMap(rw => W.CIRCUIT_LEGS.filter(l => !l.legacy).map(l => 'CIR:' + rw + ':' + l.leg)),
+    W.RP_POINTS.map(p => 'RP:' + p.k), W.TRAIN_PRIMARY.concat(W.TRAIN_ADVANCED).map(c => 'TR:' + c));
+  if (cur && k.indexOf(cur) < 0) k.unshift(cur);
+  return k.map(x => [x, W.parseLoc(x)]).filter(x => x[1]).map(x => ({ key: x[0], label: x[1].label }));
+}
+/** ค่าเริ่มต้นของหน้าต่างแก้ไข = ค่าของรายงาน */
+function editInit(r) {
+  const nm = r.speciesKey === 'other' ? (/^(นก|สัตว์)อื่น ๆ$/.test(r.species) ? '' : r.species) : r.speciesKey === 'fod' ? String(r.species).replace(/^FOD: /, '') : r.speciesKey === 'hazother' ? r.species : '';
+  return { sp: r.category + '|' + r.speciesKey, size: r.sizeClass, name: nm, qty: Number(r.quantity) || 1, loc: r.locKey, alt: Math.max(0, W.ALTITUDES.indexOf(r.altitude)), date: r.date, time: r.time };
+}
+/** ค่าในหน้าต่าง → report แบบเดียวกับแบบฟอร์ม · วัน-เวลาส่งเฉพาะเมื่อเปลี่ยน · หมุดรอบโรงเรียนใช้ของเดิม */
+function editInput(v, r) {
+  const [cat, key] = String(v.sp).split('|');
+  const out = { category: cat, speciesKey: key, sizeClass: v.size || '', customName: v.name || '', quantity: Number(v.qty), locKey: v.loc, altitudeIdx: Number(v.alt), lat: '', lng: '' };
+  if (v.date !== r.date || v.time !== r.time) out.when = { date: v.date, time: v.time };
+  return out;
+}
+/** ส่งการแก้ไข → สำเร็จ = แถวใน Report Log เปลี่ยนทันที (คะแนนคิดใหม่จากหลังบ้าน) · คืนข้อความผิดพลาด หรือ '' */
+async function editSend(id, report) {
+  const r = await api('editReport', { token: S.token, id, report, deviceId: deviceId() });
+  if (!r.ok) { if (r.code === 'NOTFOUND') sync(true); return r.error; }
+  const o = rowObj(r.fields, r.row), i = S.reports.findIndex(x => x.id === o.id);
+  if (i >= 0) S.reports[i] = o; else { S.reports.push(o); S.reports.sort(cmpId); }
+  dataChanged(); toast(r.changed && r.changed.length ? 'บันทึกการแก้ไขแล้ว' : 'ไม่มีอะไรเปลี่ยน', 'ok');
+  return '';
+}
+function editReport(id) {
+  const r = S.reports.find(x => x.id === id); if (!r) return toast('ไม่พบรายการนี้', 'bad');
+  if (!canEditRow(r)) return toast(W.isTrue(r.alert) || r.sizeClass === 'X' ? 'รายงานระดับร้ายแรง (ALERT / โดรน) แก้ไขไม่ได้' : 'แก้ไขได้เฉพาะรายงานของตัวเอง', 'bad');
+  const v = editInit(r), SPS = editSpecies(), LOCS = editLocs(r.locKey), opt = (val, label, on) => `<option value="${esc(val)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
+  const m = modal({ title: 'แก้ไขรายงาน', body: `<p class="sub">${W.thDate(r.date)} ${esc(r.time)} · ${esc(r.species)} · ผู้รายงานและรูปแนบไม่เปลี่ยน</p>
+    <label class="f" for="edSp">ชนิด</label><select class="in" id="edSp">${['BIRD', 'ANIMAL', 'HAZARD'].map(c => `<optgroup label="${esc(W.CAT_TH[c])}">${SPS.filter(o => o.cat === c).map(o => opt(o.v, o.label, o.v === v.sp)).join('')}</optgroup>`).join('')}</select>
+    <div id="edSzBox"><label class="f" for="edSz">ขนาด / ระดับ</label><select class="in" id="edSz"></select></div>
+    <div id="edNmBox"><label class="f" for="edNm">ระบุสิ่งที่พบ</label><input class="in" id="edNm" maxlength="60" value="${esc(v.name)}"></div>
+    <div class="f2"><div><label class="f" for="edQty">จำนวน</label><input class="in" type="number" id="edQty" min="1" max="${W.MAX_QTY}" value="${v.qty}"></div><div><label class="f" for="edAlt">ความสูง</label><select class="in" id="edAlt">${W.ALTITUDES.map((a, i) => opt(i, a, i === v.alt)).join('')}</select></div></div>
+    <label class="f" for="edLoc">บริเวณ</label><select class="in" id="edLoc">${LOCS.map(l => opt(l.key, l.label, l.key === v.loc)).join('')}</select>
+    <div class="f2"><div><label class="f" for="edD">วันที่ที่พบ</label><input class="in" type="date" id="edD" value="${esc(v.date)}"></div><div><label class="f" for="edT">เวลา</label><input class="in" type="time" id="edT" value="${esc(v.time)}"></div></div>
+    <p class="hint">เปลี่ยนวัน-เวลาได้ไม่เกิน ${W.BACKDATE_DAYS} วันย้อนหลัง · รายงานระดับร้ายแรง (ALERT / โดรน) ให้ส่งเป็นรายงานใหม่</p><div class="err" id="edErr"></div>`,
+    foot: `<button class="btn" type="button" data-close>ยกเลิก</button><button class="btn pri" type="button" id="edOk">${ic('check')}บันทึกการแก้ไข</button>` });
+  const show = () => {
+    const o = SPS.find(x => x.v === m.q('#edSp').value) || {}, hz = o.cat === 'HAZARD', cur = m.q('#edSz').value || v.size;
+    m.q('#edSz').innerHTML = ['S', 'M', 'L'].map(z => opt(z, (hz ? W.LEVEL_TH : W.SIZE_LABEL)[z], z === cur)).join('');
+    m.q('#edSzBox').hidden = !o.size; m.q('#edNmBox').hidden = !o.name;
+  };
+  m.q('#edSp').onchange = show; show();
+  m.q('#edOk').onclick = async () => {
+    const b = m.q('#edOk'); busy(b, true, 'กำลังบันทึก…');
+    const e = await editSend(id, editInput({ sp: m.q('#edSp').value, size: m.q('#edSzBox').hidden ? '' : m.q('#edSz').value, name: m.q('#edNmBox').hidden ? '' : m.q('#edNm').value,
+      qty: m.q('#edQty').value, alt: m.q('#edAlt').value, loc: m.q('#edLoc').value, date: m.q('#edD').value, time: (m.q('#edT').value || '').slice(0, 5) }, r));
+    busy(b, false);
+    if (e) return void (m.q('#edErr').textContent = e);
+    m.close();
+  };
 }
 
 const VIEWS = ['report', 'dashboard', 'top', 'log', 'birds'];
@@ -4769,7 +4884,7 @@ function devTab(m) {
       <div class="f2"><div><label class="f" for="pw-${sc}-1">รหัสใหม่</label><input class="in" type="password" id="pw-${sc}-1" autocomplete="new-password"></div><div><label class="f" for="pw-${sc}-2">ยืนยันรหัสใหม่</label><input class="in" type="password" id="pw-${sc}-2" autocomplete="new-password"></div></div>
       <div class="err" id="pw-${sc}-e"></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn pri sm" type="button" data-setpw="${sc}">บันทึก</button></div></div>`;
     box.innerHTML = row('atc', 'รหัส ATC (ใช้ยกเลิก ALERT)', 'แจ้งให้ ' + rightsTh() + ' — ใช้ยืนยันการยกเลิก ALERT ที่แจ้งผิด', false) +
-      row('del', 'รหัสขอลบข้อมูล (CSV / Google Sheet)', 'แจ้งให้ ' + rightsTh() + ' — ข้อมูลที่ลบเข้าถังกู้คืน และถูกลบถาวรอัตโนมัติใน ' + (d.retentionDays || 30) + ' วัน', false) +
+      row('del', 'รหัสขอลบข้อมูล (CSV / Google Sheet)', (S.idMode === 'central' ? 'ใช้เฉพาะบัญชีในเครื่อง · บัญชี KPS-ID ใช้รหัสลบเดียวของทุกแอป ที่ DEV ตั้งใน KPS-ID' : 'แจ้งให้ ' + rightsTh()) + ' — ข้อมูลที่ลบเข้าถังกู้คืน และถูกลบถาวรอัตโนมัติใน ' + (d.retentionDays || 30) + ' วัน', false) +
       row('dev', 'ชื่อและรหัสผ่าน DEV', 'เปลี่ยนแล้วต้องเข้าสู่ระบบ DEV ใหม่ในครั้งถัดไป', true);
     box.onclick = async e => {
       const b = e.target.closest('[data-setpw]'); if (!b) return;
@@ -4998,9 +5113,11 @@ function bindUI() {
   $('#logAll').onchange = e => { logRows().forEach(r => e.target.checked ? LOG.sel.add(r.id) : LOG.sel.delete(r.id)); renderLog(); };
   $('#logBody').onclick = e => {
     const c = e.target.closest('[data-sel]'); if (c) { c.checked ? LOG.sel.add(c.dataset.sel) : LOG.sel.delete(c.dataset.sel); renderLog(); return; }
+    const ed = e.target.closest('[data-edit]'); if (ed) return editReport(ed.dataset.edit);
     const d = e.target.closest('[data-del]'); if (d) deleteReports([d.dataset.del]);
   };
   $('#delSelBtn').onclick = () => deleteReports([...LOG.sel]);
+  $('#binBtn').onclick = showBin;
   $('#csvBtn').onclick = () => {
     const [a, b] = logRange(), blob = new Blob([csvText(logRows().reverse())], { type: 'text/csv;charset=utf-8' });
     try {
@@ -5092,6 +5209,6 @@ init().catch(e => { console.error(e); window.__bootShow((e && e.message) || e); 
 }
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.4';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.5';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
