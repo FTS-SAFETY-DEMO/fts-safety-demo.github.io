@@ -161,6 +161,13 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text
 summary{cursor:pointer;font-weight:500;min-height:32px}
 .units{display:grid;gap:10px}
 .unit h3{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.pw{display:flex;gap:6px}
+.pw input{flex:1}
+.phs{display:flex;gap:6px;flex-wrap:wrap}
+.ph{width:72px;height:54px;border:1px solid var(--line);border-radius:8px;background:var(--card2);cursor:pointer;padding:0;overflow:hidden;font-size:12px}
+.ph:disabled{width:auto;padding:0 8px;cursor:default;color:var(--mute)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.phbig{width:100%;border-radius:10px}
 .airow{flex:1 1 100%;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .chk{margin:0;padding:0 0 0 20px;display:grid;gap:12px}
 .chk li{display:grid;gap:6px}
@@ -238,7 +245,7 @@ input[type=text],input[type=password],input[type=tel],input[type=date],input[typ
 </style>
 </head>
 <body>
-<div id="view" data-version="1.3.0"></div>
+<div id="view" data-version="1.3.2"></div>
 <script>var FSO_PAGE_MODE = 'remote';</script>
 <script>
 /* KPS-ID — SHA-256 / HMAC-SHA256, hex, utf8 (copied from KPS-DGR index.html; used by the browser demo and unit tests) */
@@ -646,7 +653,7 @@ var PROF = (function () {
 /* KPS-FSO — ตรรกะกล่องข้อความ (ไม่มีหน้าจอ ทดสอบด้วย tools/unit) · ข้อมูลอยู่ที่ KPS-ID (ตาราง Fso) */
 var FSO = (function () {
   'use strict';
-  var VERSION = '1.3.0';
+  var VERSION = '1.3.2';
   var KIND = { ITEM: 'ข้อขัดข้อง', REQ: 'แจ้งปัญหาด้านนิรภัย', SUG: 'ข้อเสนอแนะ' }, ICON = { ITEM: '⚠️', REQ: '📝', SUG: '💡' };
   function stLabel(kind, st) { return st === 'WIP' ? 'กำลังดำเนินการ' : st === 'DONE' ? (kind === 'ITEM' ? 'แก้แล้ว' : 'ปิดเรื่องแล้ว') : 'ใหม่'; }
   /** "หมวด: รายการ (ผลตรวจ)" → "หมวด: รายการ" (ตัดเฉพาะวงเล็บท้ายสุด) */
@@ -677,6 +684,9 @@ var FSO = (function () {
   }
   /** รายการที่ยังไม่แก้ซึ่งเห็นอยู่บนจอ: ปิดเฉพาะเท่านี้ ที่เข้ามาทีหลังไม่ถูกปิดไปด้วย */
   function seenIds(t) { return t.items.filter(function (x) { return x.status !== 'DONE'; }).map(function (x) { return x.id; }); }
+  /** รูปข้อขัดข้องจาก CONT (รหัสรูปของ CONT ไม่เกิน 4 ต่อรายการ) */
+  function photos(x) { var p = x && x.meta && x.meta.photos; return (Array.isArray(p) ? p : []).map(String).filter(function (id, i, a) { return /^[A-Za-z0-9_-]{8,80}$/.test(id) && a.indexOf(id) === i; }).slice(0, 4); }
+  function photoCount(t) { return t.items.reduce(function (n, x) { return n + photos(x).length; }, 0); }
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
   /** f = { kind, status: OPEN / DONE / '', q } */
   function filter(list, f) {
@@ -694,7 +704,7 @@ var FSO = (function () {
     (t.items || []).slice().reverse().forEach(function (x) { String(x.reply || '').split(/\n(?=\[\d{4}-\d\d-\d\d )/).forEach(function (l) { l = l.trim(); if (l && !seen[l]) { seen[l] = 1; out.push(l); } }); });
     return out.sort(function (a, b) { var x = a.slice(0, 11), y = b.slice(0, 11); return x < y ? -1 : x > y ? 1 : 0; });
   }
-  return { VERSION: VERSION, KIND: KIND, ICON: ICON, stLabel: stLabel, itemTitle: itemTitle, threads: threads, newCount: newCount, waiting: waiting, seenIds: seenIds, filter: filter, replies: replies };
+  return { VERSION: VERSION, KIND: KIND, ICON: ICON, stLabel: stLabel, itemTitle: itemTitle, threads: threads, newCount: newCount, waiting: waiting, seenIds: seenIds, photos: photos, photoCount: photoCount, filter: filter, replies: replies };
 })();
 
 </script>
@@ -710,14 +720,14 @@ var FSOW = (function () {
   /* ช่องแนบของแต่ละหน้า · REF = เอกสารอ้างอิง ไม่ผูกเดือน */
   var SLOTS = { SURVEY: { REF: 1, RESULT: 1 }, BIRD: { REF: 1, RESULT: 1 }, MEET: { REF: 1, UNIT: 1, DECK: 1 }, AUDIO: { REF: 1, AUDIO: 1 } };
   var TABLES = {
-    Files: ['id', 'area', 'slot', 'month', 'unit', 'name', 'mime', 'size', 'parts', 'stored', 'status', 'ver', 'sec', 'ai', 'byId', 'byName', 'createdAt', 'delAt', 'delBy'],
-    Plans: ['id', 'mm', 'topic', 'items', 'byId', 'byName', 'updatedAt', 'delAt', 'rev'],
+    Files: ['id', 'area', 'slot', 'month', 'unit', 'name', 'mime', 'size', 'parts', 'stored', 'status', 'ver', 'sec', 'ai', 'byId', 'byName', 'createdAt', 'delAt', 'delBy', 'delName', 'delWhy'],
+    Plans: ['id', 'mm', 'topic', 'items', 'byId', 'byName', 'updatedAt', 'delAt', 'rev', 'delBy', 'delName', 'delWhy'],
     Settings: ['key', 'value', 'byId', 'updatedAt'],
-    Surveys: ['id', 'month', 'topic', 'date', 'status', 'findings', 'planId', 'checks', 'byId', 'byName', 'updatedAt', 'delAt', 'rev'],
-    Birds: ['id', 'month', 'date', 'source', 'area', 'found', 'species', 'count', 'ref', 'refId', 'note', 'byId', 'byName', 'updatedAt', 'delAt', 'rev'],
+    Surveys: ['id', 'month', 'topic', 'date', 'status', 'findings', 'planId', 'checks', 'byId', 'byName', 'updatedAt', 'delAt', 'rev', 'delBy', 'delName', 'delWhy'],
+    Birds: ['id', 'month', 'date', 'source', 'area', 'found', 'species', 'count', 'ref', 'refId', 'note', 'byId', 'byName', 'updatedAt', 'delAt', 'rev', 'delBy', 'delName', 'delWhy'],
     Meetings: ['month', 'rev', 'byId', 'byName', 'updatedAt'],
     Texts: ['key', 'n', 'text', 'at'],
-    Orders: ['id', 'month', 'text', 'owner', 'due', 'status', 'log', 'byId', 'byName', 'createdAt', 'doneAt', 'delAt'],
+    Orders: ['id', 'month', 'text', 'owner', 'due', 'status', 'log', 'byId', 'byName', 'createdAt', 'doneAt', 'delAt', 'delBy', 'delName', 'delWhy'],
     Audit: ['time', 'action', 'actor', 'detail']
   };
   /* ชื่อนกใน KPS-DGR ที่พบประจำที่สนาม = รายชื่อตั้งต้น (นภบ. / DEV แก้ในแอป) */
@@ -1077,6 +1087,16 @@ function fsoWorkPage(U) {
     if (W.d) draw();
     reload().catch(function (e) { var b = $('#wk'); if (b && !W.d) { b.innerHTML = '<section class="card"><p class="err">' + esc(e.message) + '</p><button class="btn" type="button" id="wA">ลองใหม่</button></section>'; $('#wA').onclick = function () { render(W.page); }; } });
   }
+  /* แก้รายการบนจอทันทีหลังบันทึกสำเร็จ แล้วค่อยโหลดใหม่ (ไม่ต้องรอหลังบ้าน) */
+  var LIST = { Surveys: 'surveys', Birds: 'birds', Orders: 'orders', Plans: 'plans' }, OF = { survSave: 'Surveys', birdSave: 'Birds', planSave: 'Plans', orderSave: 'Orders' };
+  function local(t, fn) { var l = W.d && LIST[t] && W.d[LIST[t]]; if (!l) return; fn(l); draw(); }
+  function upsert(t, v, r) {
+    local(t, function (l) {
+      var i = l.map(function (x) { return x.id; }).indexOf(v.id), o = Object.assign({}, i >= 0 ? l[i] : { status: t === 'Orders' ? 'OPEN' : '', log: '' }, v, { rev: (r && r.rev) || v.rev || '' });
+      if (t === 'Plans' && !Array.isArray(o.items)) o.items = String(o.items || '').split('\n').filter(Boolean);
+      if (i >= 0) l[i] = o; else l.push(o);
+    });
+  }
   function reload() { var n = ++W.seq; return call('workGet', { month: W.month }).then(function (r) { must(r); if (n !== W.seq) return; W.d = r; draw(); }); }
   function draw() {
     var b = $('#wk'); if (!b || !W.d) return;
@@ -1105,7 +1125,7 @@ function fsoWorkPage(U) {
       }).join('') + '</div>';
   }
   function fileRow(f) {
-    return '<li' + (f.slot === 'AUDIO' ? ' class="snd"' : '') + '><div><b>' + (f.ver ? 'ฉบับที่ ' + f.ver + ' · ' : '') + esc(f.name) + '</b><small>' + (f.unit ? esc(f.unit) + ' · ' : '') + size(f.size) + ' · ' + by(f) + '</small></div><button class="btn sm" type="button" data-dl="' + esc(f.id) + '">ดาวน์โหลด</button>' + (W.d.can.boss ? '<button class="btn sm" type="button" data-fdel="' + esc(f.id) + '" aria-label="ลบ ' + esc(f.name) + '">ลบ</button>' : '') + (f.slot === 'AUDIO' ? AUTO.rowHtml(f) : '') + '</li>';
+    return '<li' + (f.slot === 'AUDIO' ? ' class="snd"' : '') + '><div><b>' + (f.ver ? 'ฉบับที่ ' + f.ver + ' · ' : '') + esc(f.name) + '</b><small>' + (f.unit ? esc(f.unit) + ' · ' : '') + size(f.size) + ' · ' + by(f) + '</small></div><button class="btn sm" type="button" data-dl="' + esc(f.id) + '">ดาวน์โหลด</button>' + (W.d.can.del !== 'NONE' ? '<button class="btn sm" type="button" data-fdel="' + esc(f.id) + '" aria-label="ลบ ' + esc(f.name) + '">ลบ</button>' : '') + (f.slot === 'AUDIO' ? AUTO.rowHtml(f) : '') + '</li>';
   }
   function ups(area, s) {
     var l = W.ups.filter(function (u) { return u.area === area && u.slot === s && (s === 'REF' || u.month === W.month); });
@@ -1158,9 +1178,30 @@ function fsoWorkPage(U) {
     busy(btn, true, 'กำลังโหลด…');
     fetchFile(f).then(function (b) { return KIDC.saveFile(f.name, b); }).catch(function (e) { toast(e.message); }).then(function () { busy(btn, false); });
   }
+  /* ถังกู้คืน: เห็นและกู้ได้เฉพาะ DEV / นภบ. (canRestore จาก KPS-ID) · ลบถาวรหลัง 30 วัน */
+  var BIN_OF = { survey: ['Surveys', 'Plans'], birds: ['Birds'], orders: ['Orders'] };
   function bin() {
-    var l = W.d.trash.filter(function (f) { return AREA[W.page] && f.area === AREA[W.page]; });
-    return l.length ? '<details class="card"><summary>ถังกู้คืน ' + l.length + ' ไฟล์ · ลบถาวรหลัง 30 วัน</summary><ul class="files">' + l.map(function (f) { return '<li><div><b>' + esc(f.name) + '</b><small>ลบเมื่อ ' + esc(U.thTime(f.delAt)) + '</small></div><button class="btn sm" type="button" data-fres="' + esc(f.id) + '">กู้คืน</button></li>'; }).join('') + '</ul></details>' : '';
+    if (!W.d.can.restore) return '';
+    var who = function (x) { return 'ลบโดย ' + esc(x.delName || '-') + ' · ' + esc(U.thTime(x.delAt)) + (x.delWhy ? ' · ' + esc(x.delWhy) : '') + ' · ลบถาวร ' + esc(thDate(x.purgeAt)); };
+    var fl = W.d.trash.filter(function (f) { return AREA[W.page] && f.area === AREA[W.page]; }), it = (W.d.bin || []).filter(function (x) { return (BIN_OF[W.page] || []).indexOf(x.table) >= 0; });
+    return fl.length + it.length ? '<details class="card"><summary>ถังกู้คืน ' + (fl.length + it.length) + ' รายการ · ลบถาวรหลัง 30 วัน</summary><ul class="files">' +
+      it.map(function (x) { return '<li><div><b>' + esc(x.title || '-') + '</b><small>' + who(x) + '</small></div><button class="btn sm" type="button" data-ires="' + esc(x.table + '|' + x.id) + '">กู้คืน</button></li>'; }).join('') +
+      fl.map(function (f) { return '<li><div><b>' + esc(f.name) + '</b><small>' + who(f) + '</small></div><button class="btn sm" type="button" data-fres="' + esc(f.id) + '">กู้คืน</button></li>'; }).join('') + '</ul></details>' : '';
+  }
+  /** ถามก่อนลบ: เหตุผล (ไม่บังคับ) + รหัสลบเมื่อ KPS-ID บอกว่าต้องใช้ (ผช.นภบ. ที่เป็น SP) */
+  function askDel(what, go) {
+    var code = W.d.can.del === 'CODE';
+    modal('ลบ' + what, '<p class="sub">ย้ายไปถังกู้คืน · กู้คืนได้เฉพาะ DEV / นภบ. ภายใน 30 วัน</p><div class="fld"><label for="dWhy">เหตุผล (ไม่บังคับ)</label><input id="dWhy" type="text" maxlength="200"></div>' +
+      (code ? '<div class="fld"><label class="req" for="dCode">รหัสลบ</label><div class="pw"><input id="dCode" type="password" autocomplete="off" maxlength="40"><button class="btn sm" type="button" data-eye aria-label="แสดงรหัส">👁</button></div></div>' : '') +
+      '<div class="err" id="dE" role="alert"></div><div class="btns"><button class="btn" type="button" id="dN">ยกเลิก</button><button class="btn warn" type="button" id="dY">ลบ</button></div>', function (m) {
+      var eye = m.q('[data-eye]'); if (eye) eye.onclick = function () { var i = m.q('#dCode'); i.type = i.type === 'password' ? 'text' : 'password'; };
+      m.q('#dN').onclick = m.close;
+      m.q('#dY').onclick = function () {
+        var b = m.q('#dY'), q = { why: m.q('#dWhy').value }; if (code) { q.code = m.q('#dCode').value; if (!q.code) { m.q('#dE').textContent = 'ใส่รหัสลบ'; return; } }
+        busy(b, true, 'กำลังลบ…');
+        go(q).then(function () { m.close(); }, function (e) { busy(b, false); m.q('#dE').textContent = e.message; });
+      };
+    });
   }
   /* ---- หน้า ---- */
   function listCard(title, sub, btn, rows, none) { return '<section class="card"><header><h2 style="flex:1">' + title + '</h2><button class="btn pri sm" type="button" data-new>' + btn + '</button></header><p class="sub">' + sub + '</p><div class="list">' + (rows.join('') || '<p class="empty">' + none + '</p>') + '</div></section>'; }
@@ -1236,7 +1277,10 @@ function fsoWorkPage(U) {
     on('[data-retry]', 'onclick', function (el) { W.ups.forEach(function (u) { if (u.id === el.dataset.retry) { u.fail = false; u.msg = 'รอส่ง'; } }); draw(); pump(); });
     on('[data-drop]', 'onclick', function (el) { W.ups = W.ups.filter(function (u) { return u.id !== el.dataset.drop; }); draw(); });
     function act(a, q, msg) { return function (el) { busy(el, true, '…'); call(a, q(el)).then(must).then(function () { toast(msg); return reload(); }).catch(function (e) { busy(el, false); toast(e.message); }); }; }
-    on('[data-fdel]', 'onclick', act('fileDel', function (el) { return { id: el.dataset.fdel }; }, 'ย้ายไปถังกู้คืนแล้ว'));
+    on('[data-fdel]', 'onclick', function (el) {
+      var id = el.dataset.fdel; askDel('ไฟล์', function (q) { return call('fileDel', Object.assign({ id: id }, q)).then(must).then(function () { W.d.files = W.d.files.filter(function (f) { return f.id !== id; }); draw(); toast('ย้ายไปถังกู้คืนแล้ว'); return reload(); }); });
+    });
+    on('[data-ires]', 'onclick', function (el) { var p = el.dataset.ires.split('|'); act('itemDel', function () { return { table: p[0], id: p[1], undo: true }; }, 'กู้คืนแล้ว')(el); });
     on('[data-back]', 'onclick', function (el) { if (W.draft[W.month]) { toast('มีข้อความที่ยังไม่บันทึก บันทึกก่อน'); return; } act('meetBack', function (e) { return { month: W.month, from: e.dataset.back, rev: W.d.meeting.rev }; }, 'ใช้ฉบับก่อนหน้าแล้ว')(el); });
     on('[data-fres]', 'onclick', act('fileRestore', function (el) { return { id: el.dataset.fres }; }, 'กู้คืนแล้ว'));
     on('[data-unit]', 'onclick', function (el) { W.unit = el.dataset.unit; draw(); });
@@ -1257,7 +1301,7 @@ function fsoWorkPage(U) {
   function inp(k, label, v, o) { o = o || {}; return '<div class="fld"' + (o.hide ? ' hidden' : '') + ' data-f="' + k + '"><label' + (o.req ? ' class="req"' : '') + ' for="i_' + k + '">' + label + '</label>' + (o.area ? '<textarea id="i_' + k + '" rows="4" maxlength="' + (o.max || 2000) + '">' + esc(v) + '</textarea>' : '<input id="i_' + k + '" type="' + (o.type || 'text') + '" maxlength="' + (o.max || 160) + '" value="' + esc(v) + '"' + (o.type === 'date' && o.month ? ' min="' + W.month + '-01" max="' + W.month + '-31"' : '') + '>') + '</div>'; }
   function seg(k, label, v, opts) { return '<div class="fld"><span class="lbl">' + label + '</span><div class="chips" role="group" aria-label="' + label + '">' + opts.map(function (o) { return '<button type="button" class="chip" data-seg="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; }
   function form(title, x, body, action, table, change, get) {
-    modal(title, body + '<div class="err" id="wE" role="alert"></div><div class="btns">' + (table && !x.isNew && W.d.can.boss ? '<button class="btn" type="button" id="wD">ลบ</button>' : '') + '<button class="btn pri" type="button" id="wS">บันทึก</button></div>', function (m) {
+    modal(title, body + '<div class="err" id="wE" role="alert"></div><div class="btns">' + (table && !x.isNew && W.d.can.del !== 'NONE' ? '<button class="btn" type="button" id="wD">ลบ</button>' : '') + '<button class="btn pri" type="button" id="wS">บันทึก</button></div>', function (m) {
       var v = Object.assign({}, x);
       function show() { if (change) change(v, function (k, h) { var e = m.q('[data-f="' + k + '"]'); if (e) e.hidden = h; }); }
       $$('[data-seg]', m.el).forEach(function (b) { b.onclick = function () { v[b.dataset.seg] = b.dataset.v; $$('[data-seg="' + b.dataset.seg + '"]', m.el).forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); }); show(); }; });
@@ -1265,18 +1309,13 @@ function fsoWorkPage(U) {
       m.q('#wS').onclick = function () {
         $$('[id^="i_"]', m.el).forEach(function (e) { v[e.id.slice(2)] = e.value; }); delete v.isNew; if (get) get(v, m);
         busy(m.q('#wS'), true, 'กำลังบันทึก…');
-        call(action, { item: v }).then(must).then(function () { m.close(); toast('บันทึกแล้ว'); W.dgr = table === 'Birds' ? null : W.dgr; return reload().catch(function (e) { toast(e.message); }); }, function (e) { busy(m.q('#wS'), false); m.q('#wE').textContent = e.message; if (e.code === 'CONFLICT' || e.code === 'DUP') { W.dgr = null; reload().catch(function () { /* โหลดใหม่ภายหลัง */ }); } });
+        call(action, { item: v }).then(must).then(function (r) { m.close(); upsert(OF[action], v, r); toast('บันทึกแล้ว'); W.dgr = table === 'Birds' ? null : W.dgr; return reload().catch(function (e) { toast(e.message); }); }, function (e) { busy(m.q('#wS'), false); m.q('#wE').textContent = e.message; if (e.code === 'CONFLICT' || e.code === 'DUP') { W.dgr = null; reload().catch(function () { /* โหลดใหม่ภายหลัง */ }); } });
       };
       delBtn(m, table, x.id);
     });
   }
   function delBtn(m, table, id) {
-    var d = m.q('#wD'); if (d) d.onclick = function () { busy(d, true, '…'); call('itemDel', { table: table, id: id }).then(must).then(function () { m.close(); undo(table, id); W.dgr = null; return reload(); }).catch(function (e) { toast(e.message); busy(d, false); }); };
-  }
-  function undo(table, id) {
-    modal('ลบแล้ว', '<p class="sub">กู้คืนได้ที่นี่ก่อนปิดหน้าต่าง</p><div class="btns"><button class="btn" type="button" id="uY">กู้คืน</button><button class="btn pri" type="button" id="uN">ปิด</button></div>', function (m) {
-      m.q('#uN').onclick = m.close; m.q('#uY').onclick = function () { call('itemDel', { table: table, id: id, undo: true }).then(must).then(function () { m.close(); toast('กู้คืนแล้ว'); return reload(); }).catch(function (e) { toast(e.message); }); };
-    });
+    var d = m.q('#wD'); if (d) d.onclick = function () { askDel('รายการนี้', function (q) { return call('itemDel', Object.assign({ table: table, id: id }, q)).then(must).then(function () { m.close(); local(table, function (l) { var i = l.map(function (x) { return x.id; }).indexOf(id); if (i >= 0) l.splice(i, 1); }); toast('ย้ายไปถังกู้คืนแล้ว'); W.dgr = null; return reload(); }); }); };
   }
   var RES = [['OK', 'ปกติ'], ['FIX', 'ต้องแก้ไข'], ['NA', 'ไม่เกี่ยวข้อง']];
   function checksHtml(list) {
@@ -1308,10 +1347,10 @@ function fsoWorkPage(U) {
   function orderView(x) {
     var boss = W.d.can.boss, done = x.status === 'DONE';
     modal('ข้อสั่งการ', '<div class="m">' + pill(x) + '</div><p class="body">' + esc(x.text) + '</p><dl class="kv"><dt>ประชุม</dt><dd>' + esc(thMonth(x.month)) + '</dd><dt>ผู้รับผิดชอบ</dt><dd>' + esc(x.owner || '-') + '</dd><dt>กำหนดเสร็จ</dt><dd>' + esc(x.due ? thDate(x.due) : '-') + '</dd></dl><h3>การติดตาม</h3>' + U.logHtml(x.log.split('\n')) +
-      '<div class="fld"><label for="oN">เพิ่มบันทึก</label><textarea id="oN" rows="3" maxlength="1000"></textarea></div><div class="err" id="oE" role="alert"></div><div class="btns"><button class="btn" type="button" data-os="">บันทึกข้อความ</button>' + (done ? (boss ? '<button class="btn warn" type="button" data-os="OPEN">เปิดใหม่</button>' : '') : (x.status !== 'WIP' ? '<button class="btn warn" type="button" data-os="WIP">กำลังดำเนินการ</button>' : '') + (boss ? '<button class="btn ok" type="button" data-os="DONE">✓ เสร็จแล้ว</button>' : '')) + (boss ? '<button class="btn" type="button" id="wD">ลบ</button>' : '') + '</div>', function (m) {
+      '<div class="fld"><label for="oN">เพิ่มบันทึก</label><textarea id="oN" rows="3" maxlength="1000"></textarea></div><div class="err" id="oE" role="alert"></div><div class="btns"><button class="btn" type="button" data-os="">บันทึกข้อความ</button>' + (done ? (boss ? '<button class="btn warn" type="button" data-os="OPEN">เปิดใหม่</button>' : '') : (x.status !== 'WIP' ? '<button class="btn warn" type="button" data-os="WIP">กำลังดำเนินการ</button>' : '') + (boss ? '<button class="btn ok" type="button" data-os="DONE">✓ เสร็จแล้ว</button>' : '')) + (W.d.can.del !== 'NONE' ? '<button class="btn" type="button" id="wD">ลบ</button>' : '') + '</div>', function (m) {
       $$('[data-os]', m.el).forEach(function (b) { b.onclick = function () {
         busy(b, true, 'กำลังบันทึก…');
-        call('orderSet', { id: x.id, status: b.dataset.os, note: m.q('#oN').value }).then(must).then(function () { m.close(); toast('บันทึกแล้ว'); return reload().catch(function (e) { toast(e.message); }); }, function (e) { busy(b, false); m.q('#oE').textContent = e.message; });
+        call('orderSet', { id: x.id, status: b.dataset.os, note: m.q('#oN').value }).then(must).then(function () { m.close(); var st = b.dataset.os; if (st) local('Orders', function (l) { l.forEach(function (o) { if (o.id === x.id) o.status = st; }); }); toast('บันทึกแล้ว'); return reload().catch(function (e) { toast(e.message); }); }, function (e) { busy(b, false); m.q('#oE').textContent = e.message; });
       }; });
       delBtn(m, 'Orders', x.id);
     });
@@ -1365,11 +1404,19 @@ function work(action, q) {
 function cont(action, q) {
   var req = Object.assign({ action: action, token: token() }, q || {});
   if (MODE !== 'demo') return post(CONT_EXEC, 'KPS-CONT', req);
+  if (action === 'fsoPhoto') return Promise.resolve({ ok: true, data: demoPhoto(q.id) });
   /* รูปแบบเดียวกับ CONT docLog (ทีม CONT 2026-12-02) */
   var l = []; try { l = ((JSON.parse(localStorage.getItem('kpscont_demo_db_v1') || '{}').t || {}).DocLog) || []; } catch (e) { l = []; }
   if (q && q.month) l = l.filter(function (r) { return String(r.time).slice(0, 7) === q.month; });
   function count(k) { var n = {}; l.forEach(function (r) { n[r[k]] = (n[r[k]] || 0) + 1; }); return Object.keys(n).map(function (t) { return { t: t, name: t, n: n[t] }; }).sort(function (a, b) { return b.n - a.n; }); }
   return Promise.resolve({ ok: true, total: l.length, byDoc: count('doc'), people: count('name'), rows: l.slice().reverse().slice(0, 500).map(function (r) { return { time: r.time, name: r.name, doc: r.doc }; }) });
+}
+/** โหมดสาธิต: รูปของ CONT อยู่ในหน่วยความจำของหน้า CONT อ่านข้ามหน้าไม่ได้ จึงแสดงรูปตัวอย่าง */
+function demoPhoto(id) {
+  var c = document.createElement('canvas'); c.width = 480; c.height = 320; var g = c.getContext('2d');
+  g.fillStyle = '#fde7d6'; g.fillRect(0, 0, 480, 320); g.fillStyle = '#9a3412'; g.font = '600 24px sans-serif'; g.textAlign = 'center';
+  g.fillText('รูปข้อขัดข้อง (ตัวอย่าง)', 240, 150); g.font = '16px sans-serif'; g.fillText(String(id).slice(0, 24), 240, 185);
+  return c.toDataURL('image/jpeg', 0.8);
 }
 function post(url, name, req) {
   if (!url) return Promise.resolve({ ok: false, error: 'ยังไม่ได้ตั้งค่าที่อยู่ระบบ ' + name, code: 'NET' });
@@ -1471,7 +1518,7 @@ function drawList(all) {
   box.innerHTML = list.slice(0, S.show).map(function (t) {
     var x = t.items[0];
     return '<button type="button" class="rep' + (t.fresh ? ' fresh' : '') + (t.status === 'DONE' ? ' done' : '') + '" data-t="' + esc(t.key) + '"><span class="t"><span aria-hidden="true">' + FSO.ICON[t.kind] + '</span><b>' + esc(t.title) + '</b></span>' + (t.kind === 'SUG' && t.title === x.text ? '' : '<p>' + esc(x.text) + '</p>') +
-      '<span class="m">' + statusPill(t.kind, t.status) + appTag(t.app) + (t.kind === 'ITEM' && t.count > 1 ? '<span class="pill warn">สะสม ' + t.count + ' ครั้ง' + (t.open && t.open < t.count ? ' · ค้าง ' + t.open : '') + '</span>' : '') + '<span>' + esc(x.kind === 'ITEM' && x.meta && x.meta.date ? thDate(x.meta.date) : thTime(x.createdAt)) + ' · ' + esc(x.byName) + (x.guest ? ' [ไม่ระบุตัว]' : '') + '</span></span></button>';
+      '<span class="m">' + statusPill(t.kind, t.status) + appTag(t.app) + (FSO.photoCount(t) ? '<span class="pill">📷 ' + FSO.photoCount(t) + '</span>' : '') + (t.kind === 'ITEM' && t.count > 1 ? '<span class="pill warn">สะสม ' + t.count + ' ครั้ง' + (t.open && t.open < t.count ? ' · ค้าง ' + t.open : '') + '</span>' : '') + '<span>' + esc(x.kind === 'ITEM' && x.meta && x.meta.date ? thDate(x.meta.date) : thTime(x.createdAt)) + ' · ' + esc(x.byName) + (x.guest ? ' [ไม่ระบุตัว]' : '') + '</span></span></button>';
   }).join('') + (list.length > S.show ? '<button class="btn" type="button" id="more">แสดงเพิ่ม (' + (list.length - S.show) + ')</button>' : '');
   $$('[data-t]', box).forEach(function (b) { b.onclick = function () { openThread(b.dataset.t); }; });
   var mo = $('#more'); if (mo) mo.onclick = function () { S.show += 40; drawList(all); };
@@ -1480,11 +1527,20 @@ function openThread(key) {
   var t = S.threads.filter(function (x) { return x.key === key; })[0]; if (!t) return;
   var x = t.items[0], item = t.kind === 'ITEM', lines = FSO.replies(t), closed = t.status === 'DONE';
   var body = item
-    ? '<h3>ข้อขัดข้องสะสม ' + t.count + ' ครั้ง' + (t.open ? ' · ยังไม่แก้ ' + t.open : '') + '</h3><ol class="hist">' + t.items.map(function (i) { var r = /\(([^()]*)\)$/.exec(i.label || ''); return '<li class="' + (i.status === 'DONE' ? 'closed' : '') + '"><p>' + esc(i.text) + '</p><span class="m">' + statusPill('ITEM', i.status) + '<span>' + esc((r ? r[1] + ' · ' : '') + (i.meta && i.meta.date ? 'ตรวจ ' + thDate(i.meta.date) : thTime(i.createdAt)) + ' · ' + i.byName + (i.guest ? ' [ไม่ระบุตัว]' : '')) + '</span></span></li>'; }).join('') + '</ol>'
+    ? '<h3>ข้อขัดข้องสะสม ' + t.count + ' ครั้ง' + (t.open ? ' · ยังไม่แก้ ' + t.open : '') + '</h3><ol class="hist">' + t.items.map(function (i) { var r = /\(([^()]*)\)$/.exec(i.label || ''); return '<li class="' + (i.status === 'DONE' ? 'closed' : '') + '"><p>' + esc(i.text) + '</p>' + (FSO.photos(i).length ? '<div class="phs">' + FSO.photos(i).map(function (p) { return '<button type="button" class="ph" data-ph="' + esc(p) + '" aria-label="ดูรูปข้อขัดข้อง">📷</button>'; }).join('') + '</div>' : '') + '<span class="m">' + statusPill('ITEM', i.status) + '<span>' + esc((r ? r[1] + ' · ' : '') + (i.meta && i.meta.date ? 'ตรวจ ' + thDate(i.meta.date) : thTime(i.createdAt)) + ' · ' + i.byName + (i.guest ? ' [ไม่ระบุตัว]' : '')) + '</span></span></li>'; }).join('') + '</ol>'
     : (t.kind === 'REQ' ? '<h3>' + esc(x.title) + '</h3>' : '') + '<p class="body">' + esc(x.text) + '</p><dl class="kv"><dt>ผู้แจ้ง</dt><dd>' + esc(x.byName) + (x.guest ? ' [ไม่ได้เข้าสู่ระบบ]' : '') + '</dd>' + (x.contact ? '<dt>เบอร์โทร</dt><dd>' + esc(x.contact) + '</dd>' : '') + '<dt>เมื่อ</dt><dd>' + esc(thTime(x.createdAt)) + '</dd></dl>';
+  function loadPhotos(m) {
+    $$('[data-ph]', m.el).forEach(function (b) {
+      cont('fsoPhoto', { id: b.dataset.ph }).then(function (r) {
+        if (r.ok && /^data:image\/jpeg;base64,[A-Za-z0-9+=/]+$/.test(String(r.data || ''))) { var im = new Image(); im.alt = 'รูปข้อขัดข้อง'; im.src = r.data; b.textContent = ''; b.appendChild(im); b.onclick = function () { modal('รูปข้อขัดข้อง', '<img class="phbig" alt="รูปข้อขัดข้อง" src="' + r.data + '">'); }; }
+        else { b.disabled = true; b.textContent = r.code === 'EXPIRED' ? 'รูปนี้ไม่มีแล้ว (เก็บ 2 ปี)' : r.code === 'FORBIDDEN' ? 'ไม่มีสิทธิ์ดูรูป' : 'โหลดรูปไม่ได้'; }
+      });
+    });
+  }
   modal(item ? t.title : FSO.KIND[t.kind], '<div class="m" style="display:flex;gap:6px;flex-wrap:wrap">' + statusPill(t.kind, t.status) + appTag(t.app) + '</div>' + body + '<h3>' + (item ? 'บันทึกการดำเนินการ' : 'คำตอบ / การดำเนินการ') + '</h3>' + (lines.length ? logHtml(lines) : '<p class="hint">ยังไม่มีบันทึก</p>') +
     '<div class="fld"><label for="rp">' + (item ? 'เพิ่มบันทึก' : 'เพิ่มคำตอบ') + '</label><textarea id="rp" maxlength="1000" rows="3" placeholder="' + (item ? 'เช่น แจ้งช่างแล้ว รออะไหล่' : 'ข้อความถึงผู้แจ้ง') + '"></textarea>' + (item ? '<span class="hint">เห็นเฉพาะ นภบ. / ผช.นภบ. / DEV</span>' : '<p class="note">' + (x.guest ? 'ผู้แจ้งไม่ได้ลงชื่อ' : 'บันทึกนี้เห็นเฉพาะ นภบ. / ผช.นภบ. / DEV') + '</p>') + '</div><div class="err" id="tE" role="alert"></div>' +
     '<div class="btns"><button class="btn" type="button" data-set="">บันทึกข้อความ</button>' + (closed ? (S.boss ? '<button class="btn warn" type="button" data-set="NEW">เปิดเรื่องใหม่</button>' : '') : (t.status !== 'WIP' ? '<button class="btn warn" type="button" data-set="WIP">กำลังดำเนินการ</button>' : '') + (S.boss ? '<button class="btn ok" type="button" data-set="DONE">✓ ' + (item ? 'แก้แล้ว' : 'ปิดเรื่อง') + (item && t.open > 1 ? ' (ทั้ง ' + t.open + ')' : '') + '</button>' : '')) + '</div>' + (closed || S.boss ? '' : '<p class="hint">' + (item ? 'กด “แก้แล้ว”' : 'ปิดเรื่อง') + 'ได้เฉพาะ นภบ. / DEV</p>'), function (m) {
+    loadPhotos(m);
     $$('[data-set]', m.el).forEach(function (b) { b.onclick = function () {
       var st = b.dataset.set, reply = m.q('#rp').value.trim(), err = m.q('#tE');
       if (!st && !reply) { err.textContent = 'พิมพ์ข้อความก่อนบันทึก'; m.q('#rp').focus(); return; }
@@ -1516,6 +1572,6 @@ boot();
 })();
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.4';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.5';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
