@@ -494,7 +494,7 @@ var KID = (function () {
     function lockKey(scope, who) { return 'lk|' + scope + '|' + String(who || 'x').slice(0, 64); }
     /* g = จำนวนครั้งที่ผิดรวมทุกเครื่องก่อนล็อกทั้งระบบ (0 = ไม่ล็อกรวม), gMin = นาทีที่ล็อก
        login / pw ไม่ใช้ล็อกรวม — มิฉะนั้นผู้ไม่หวังดีกรอกผิด 25 ครั้งจะทำให้ทุกคนเข้าสู่ระบบไม่ได้ (ใช้ล็อกรายบัญชีแทน) */
-    var LOCK_POLICY = { login: { g: 0 }, pw: { g: 0 }, dev: { g: 10, gMin: 30 } };
+    var LOCK_POLICY = { login: { g: 0 }, pw: { g: 0 }, dev: { g: 10, gMin: 30 }, del: { g: 0 } };
     function lockList(scope, who) {
       var pol = LOCK_POLICY[scope] || {}, list = [[lockKey(scope, who), 5, 5]];
       if (pol.g !== 0) list.push([lockKey(scope, '*'), pol.g || 25, pol.gMin || 5]);
@@ -564,7 +564,7 @@ var KID = (function () {
     var SIM = {
       SP: { role: 'SP' }, ANSP: { role: 'SP', app: { HZR: 'ผช.นภบ.' } }, IP: { role: 'IP' }, IPX: { role: 'IP', no: 1 }, NPB: { role: 'IP', app: { HZR: 'นภบ.' } }, ANIP: { role: 'IP', app: { HZR: 'ผช.นภบ.' } },
       CHIEF: { role: 'IP', app: { CONT: 'หน.ผู้ควบคุม' } }, ATC: { role: 'ATC' }, ATCX: { role: 'ATC', no: 1 }, OTHER: { role: 'OTHER' }
-    }, SIM_MS = 2 * 3600e3, SIM_OK = { bootstrap: 1, challenge: 1, photos: 1, whoIs: 1, resume: 1, logout: 1, appResume: 1, appVerifyPw: 1, issue: 1, fsoSubmit: 1, fsoMine: 1, fsoList: 1, fsoSet: 1, adminUsers: 1, devHealth: 1, devIssues: 1 };
+    }, SIM_MS = 2 * 3600e3, SIM_OK = { bootstrap: 1, challenge: 1, photos: 1, whoIs: 1, resume: 1, logout: 1, appResume: 1, appVerifyPw: 1, appDelCode: 1, issue: 1, fsoSubmit: 1, fsoMine: 1, fsoList: 1, fsoSet: 1, adminUsers: 1, devHealth: 1, devIssues: 1 };
     function simOf(k) { return SIM.hasOwnProperty(k) ? SIM[k] : null; }
     /** สิทธิ์ที่มีผลจริง: นภบ. = IP ยืนยันแล้ว · ผช.นภบ. = IP ยืนยันแล้วหรือ SP — ทุกแอปได้ค่านี้ */
     function rolesOf(u) {
@@ -576,11 +576,28 @@ var KID = (function () {
     function privUser(u) {
       var p = {}; try { p = JSON.parse(dec(u.piiEnc) || '{}'); } catch (e) { p = {}; }
       var o = withCounts(pubUser(u), u); o.username = u.username; o.phone = p.phone || ''; o.lineId = p.lineId || '';
-      o.isDev = isDevUser(u); o.devActive = false; o.appRoles = rolesOf(u); if (u.sim) o.sim = u.sim; return o;
+      o.isDev = isDevUser(u); o.devActive = false; o.appRoles = rolesOf(u); Object.assign(o, delRightOf(u, o.appRoles)); o.fso = fsoRole(u).access; /* เปิด KPS-FSO / ดูรูปข้อขัดข้องในกล่อง: DEV / นภบ. / ผช.นภบ. */ if (u.sim) o.sim = u.sim; return o;
     }
     /** โหมด DEV (2 ชม.) ผูกกับ token ที่ยืนยันรหัสผ่านแล้ว */
     function devOn(u, token) { return isDevUser(u) && !!token && !!env.cacheGet('devm|' + env.sha256Hex(String(token))); }
     function withDev(o, u, token) { o.devActive = devOn(u, token); return o; }
+    /** สิทธิ์แก้ / ลบ Report Log ทุกแอป (ผู้ใช้ 2026-12-02 · docs/งาน-ReportLog-สิทธิ์ลบ.md)
+     *  FREE = ลบได้ทันที · CODE = ต้องใส่รหัสลบที่ DEV ตั้ง · NONE = ลบไม่ได้ · editAll = แก้รายงานของคนอื่นได้ · canRestore = ดู / กู้ถังกู้คืน */
+    function delRightOf(u, roles, app) {
+      if (isDevUser(u)) return { delRight: 'FREE', editAll: true, canRestore: true };
+      var r = delRightBase(u, roles);
+      /* หน.ผู้ควบคุม ลบใน CONT ได้ด้วยรหัสลบ (ผู้ใช้ 2026-12-02) */
+      if (app === 'CONT' && (roles || {}).CONT === 'หน.ผู้ควบคุม' && r.delRight === 'NONE') return { delRight: 'CODE', editAll: true, canRestore: false };
+      return r;
+    }
+    function delRightBase(u, roles) {
+      var v = Object.keys(roles || {}).map(function (k) { return roles[k]; }), npb = v.indexOf('นภบ.') >= 0, anpb = v.indexOf('ผช.นภบ.') >= 0;
+      var ver = (u.role === 'IP' || u.role === 'ATC') && u.roleVerified === u.role;
+      if (npb || (anpb && u.role === 'IP')) return { delRight: 'FREE', editAll: true, canRestore: npb };
+      if (anpb || ver) return { delRight: 'CODE', editAll: true, canRestore: false };
+      return { delRight: 'NONE', editAll: false, canRestore: false };
+    }
+    function delCodeHash(code) { return env.sha256Hex('kps-del|' + (env.prop('DELCODE_SALT') || '') + '|' + String(code || '')); }
 
     /** รุ่นรูปโปรไฟล์ของแต่ละคน — แคชตาม REV_USERS (เปลี่ยนเมื่อมีการแก้รูป / ผู้ใช้) */
     function photoRevs() {
@@ -822,7 +839,7 @@ var KID = (function () {
     };
     A.appResume = function (q) {
       var app = appKey(q), u0 = auth(q.token, true), o = withDev(privUser(u0), u0, q.token);
-      o.appRole = o.appRoles[app] || ''; /* appRoles ทุกแอปส่งไปด้วย: DGR / CONT ให้สิทธิ์ นภบ. (สิทธิ์ของ HZR) */
+      o.appRole = o.appRoles[app] || ''; Object.assign(o, delRightOf(u0, o.appRoles, app)); /* appRoles ทุกแอปส่งไปด้วย: DGR / CONT ให้สิทธิ์ นภบ. (สิทธิ์ของ HZR) */
       return { user: o };
     };
     A.devSim = function (q) {
@@ -853,6 +870,24 @@ var KID = (function () {
       audit('appPhones', app, ids.length + ' asked, ' + Object.keys(out).length + ' found');
       return { phones: out };
     };
+    /** รหัสลบ Report Log (รหัสเดียวทุกแอป) · ใส่ผิด 5 ครั้ง = ล็อก 5 นาที */
+    A.appDelCode = function (q) {
+      var app = appKey(q), u = auth(q.token, true), r = delRightOf(u, rolesOf(u), app);
+      if (r.delRight === 'FREE') return {};
+      if (r.delRight !== 'CODE') throw err('บัญชีนี้ลบรายงานไม่ได้', 'FORBIDDEN');
+      if (!env.prop('DELCODE_HASH')) throw err('DEV ยังไม่ได้ตั้งรหัสลบ', 'NOCODE');
+      guard('del', u.id);
+      if (!ctEq(delCodeHash(q.code), env.prop('DELCODE_HASH'))) { fail('del', u.id); throw err('รหัสลบไม่ถูกต้อง', 'DELCODE'); }
+      pass('del', u.id); audit('delCode', u.id, app);
+      return {};
+    };
+    A.devSetDelCode = function (q) {
+      var u = auth(q.token, true); if (!devOn(u, q.token)) throw err('เข้าโหมด DEV ก่อน', 'FORBIDDEN');
+      var c = String(q.code || ''); if (!/^\S{6,32}$/.test(c)) throw err('รหัสลบ 6–32 ตัว ไม่มีช่องว่าง');
+      env.setProp('DELCODE_SALT', env.randomHex(16)); env.setProp('DELCODE_HASH', delCodeHash(c));
+      audit('devSetDelCode', u.id, ''); return { at: nowIso() };
+    };
+    A.devDelCodeInfo = function (q) { var u = auth(q.token, true); if (!devOn(u, q.token)) throw err('เข้าโหมด DEV ก่อน', 'FORBIDDEN'); return { set: !!env.prop('DELCODE_HASH') }; };
     A.appVerifyPw = function (q) { appKey(q); verifyOwnPassword(auth(q.token, true), q.clientHash); return {}; };
     A.appPhotos = function (q) {
       appKey(q);
@@ -1063,6 +1098,8 @@ var KID = (function () {
     }
     function fsoMeta(r) { try { return JSON.parse(r.meta || '{}') || {}; } catch (e) { return {}; } }
     /** CONT ส่งข้อขัดข้องรายข้อ (ข้อที่ไม่เรียบร้อย / ไม่มี พร้อมข้อความ) และข้อเสนอแนะ ตอนส่งแบบตรวจ */
+    /** รูปข้อขัดข้องจาก CONT = รหัสไฟล์ Drive ไม่เกิน 4 รูป (KPS-FSO เปิดเองด้วยรหัสนี้) */
+    function fsoPhotos(a) { return (Array.isArray(a) ? a : []).map(String).filter(function (x) { return /^[A-Za-z0-9_-]{10,120}$/.test(x); }).slice(0, 4); }
     A.appFso = function (q) {
       var app = appKey(q); rate('fso|' + app, 600, 3600);
       var by = q.by || {}, byId = cleanText(by.id, 40), byName = cleanText(by.name, 80) || 'ไม่ระบุตัวตน', guest = q.guest ? '1' : '', n = 0;
@@ -1071,7 +1108,7 @@ var KID = (function () {
       (Array.isArray(q.items) ? q.items : []).slice(0, 60).forEach(function (it) {
         var text = longText(it && it.note, 1000), ref = cleanText(it && it.ref, 160), ck = cleanText(it && it.checkId, 40); if (!text || (ck && have['ITEM|' + ck + '|' + ref])) return;
         env.append('Fso', fsoRow({ kind: 'ITEM', app: app, ref: ref, label: cleanText(it.label, 200), text: text, byId: byId, byName: byName, guest: guest,
-          meta: JSON.stringify({ date: cleanText(it.date, 10), checkId: ck }) }));
+          meta: JSON.stringify({ date: cleanText(it.date, 10), checkId: ck, photos: fsoPhotos(it.photos) }) }));
         n++;
       });
       var sg = longText(q.suggestion && q.suggestion.text, 2000), sc = cleanText(q.suggestion && q.suggestion.checkId, 40);
@@ -1082,7 +1119,7 @@ var KID = (function () {
     A.appFsoOpen = function (q) {
       var app = appKey(q);
       return { items: env.rows('Fso').filter(function (r) { return r.app === app && r.kind === 'ITEM' && r.status !== 'DONE'; }).map(function (r) {
-        return { id: r.id, ref: r.ref, label: r.label, text: r.text, date: fsoMeta(r).date || String(r.createdAt).slice(0, 10), status: r.status };
+        var m = fsoMeta(r); return { id: r.id, ref: r.ref, label: r.label, text: r.text, date: m.date || String(r.createdAt).slice(0, 10), status: r.status, checkId: m.checkId || '' };
       }) };
     };
     /** ยื่นคำร้อง / ข้อเสนอแนะ จากหน้า KPS-FSO — ทุกคน (ไม่ลงชื่อ = ผ่านการตรวจว่าเป็นคน + พิมพ์ชื่อ) */
@@ -1556,10 +1593,26 @@ function pageAdmin() {
   var box = $('#idMain');
   box.innerHTML = '<section class="card" id="pendCard"><h2>ผู้สมัครใหม่ · รอยืนยัน</h2><p class="sub">ตรวจว่าลงทะเบียนถูกต้อง (ชื่อ ยศ ฐานะ รุ่น เบอร์) แล้วกดยืนยัน · IP / ATC ยืนยันฐานะไปพร้อมกัน · ไม่ถูกต้อง = ระงับบัญชี</p><div class="users" id="pl"><p class="hint">กำลังโหลด…</p></div></section>' +
     '<section class="card"><h2>ผู้ใช้ทั้งหมด · แบ่งตามฐานะ</h2><p class="sub">สิทธิ์รายแอป · ระงับบัญชี · รีเซ็ตรหัส — ทุกการเปลี่ยนบันทึกว่าใครทำ</p><input type="search" id="aq" placeholder="ค้นชื่อ / USER / เบอร์ / รุ่น" value="' + esc(ST.adminQ) + '"><div class="chips" id="ag" role="group"></div><div class="users" id="ul"><p class="hint">กำลังโหลด…</p></div></section>' +
-    '<section class="card"><h2>สุขภาพระบบ</h2><p class="sub">แต่ละแอปรายงานทุกคืน: เวอร์ชัน การสำรองข้อมูล ข้อผิดพลาด 24 ชม. · ไม่รายงานเกิน 26 ชม. = มีปัญหา</p><div class="hlist" id="hl"><p class="hint">กำลังโหลด…</p></div></section>';
+    '<section class="card"><h2>สุขภาพระบบ</h2><p class="sub">แต่ละแอปรายงานทุกคืน: เวอร์ชัน การสำรองข้อมูล ข้อผิดพลาด 24 ชม. · ไม่รายงานเกิน 26 ชม. = มีปัญหา</p><div class="hlist" id="hl"><p class="hint">กำลังโหลด…</p></div></section>' +
+    (ST.user && ST.user.isDev ? '<section class="card"><h2>รหัสลบ Report Log</h2><p class="sub">รหัสเดียวใช้ได้ทุกแอป · IP / ATC ที่ยืนยันแล้ว และ ผช.นภบ. ที่เป็น SP ต้องใส่รหัสนี้ตอนลบ · นภบ. / ผช.นภบ. ที่เป็น IP / DEV ลบได้ทันที · ตั้งใหม่ = รหัสเดิมใช้ไม่ได้ทันที</p><p class="hint" id="dcS">กำลังโหลด…</p><form id="dcF" class="sec" novalidate><div class="fld"><label for="dcP">รหัสลบใหม่ (6–32 ตัว ไม่มีช่องว่าง)</label><input id="dcP" type="password" autocomplete="new-password" maxlength="32"></div><div class="err" id="dcE" role="alert"></div><button class="btn idp" type="submit" id="dcGo">ตั้งรหัสลบ</button></form></section>' : '');
+  if (ST.user && ST.user.isDev) delCodeCard();
   var t = 0;
   $('#aq').oninput = function () { ST.adminQ = this.value; clearTimeout(t); t = setTimeout(drawUsers, 150); };
   loadUsers(); loadHealth();
+}
+/* รหัสลบ Report Log (DEV ในโหมด DEV) — ผู้ใช้ 2026-12-02 · docs/งาน-ReportLog-สิทธิ์ลบ.md */
+function delCodeCard() {
+  var s = $('#dcS');
+  api('devDelCodeInfo', { token: tokenNow() }).then(function (r) { if (s) s.textContent = r.ok ? (r.set ? 'ตั้งรหัสลบแล้ว' : 'ยังไม่ได้ตั้งรหัสลบ · ผู้ที่ต้องใช้รหัสจะยังลบไม่ได้') : (r.code === 'FORBIDDEN' ? 'เข้าโหมด DEV ก่อน (หน้าบัญชีของฉัน)' : r.error); });
+  $('#dcF').onsubmit = function (e) {
+    e.preventDefault(); var b = $('#dcGo'), v = $('#dcP').value; $('#dcE').textContent = '';
+    if (!/^\S{6,32}$/.test(v)) { $('#dcE').textContent = 'รหัสลบ 6–32 ตัว ไม่มีช่องว่าง'; return; }
+    busy(b, true);
+    api('devSetDelCode', { token: tokenNow(), code: v }).then(function (r) {
+      busy(b, false); if (!r.ok) { $('#dcE').textContent = r.code === 'FORBIDDEN' ? 'เข้าโหมด DEV ก่อน (หน้าบัญชีของฉัน)' : r.error; return; }
+      $('#dcP').value = ''; if (s) s.textContent = 'ตั้งรหัสลบแล้ว'; toast('ตั้งรหัสลบแล้ว · แจ้งรหัสให้ผู้ที่ต้องใช้เอง');
+    });
+  };
 }
 /* สุขภาพระบบ (DEV) — เรียงแอป HZR, DGR, CONT, KPS-MAIN */
 var HL_NAME = { HZR: 'KPS-HZR', DGR: 'KPS-DGR', CONT: 'KPS-CONT', FSO: 'KPS-FSO', ID: 'KPS-MAIN' }, HL_ST = { ok: ['ok', 'ปกติ'], warn: ['warn', 'ควรตรวจ'], bad: ['bad', 'มีปัญหา'], none: ['', 'ยังไม่เชื่อม'] };
@@ -2046,6 +2099,6 @@ function boot() {
 boot();
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.4';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.5';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
