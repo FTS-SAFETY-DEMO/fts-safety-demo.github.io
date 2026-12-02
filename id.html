@@ -723,7 +723,7 @@ var KID = (function () {
         fail('login', q.deviceId);
         throw err(n >= 5 ? 'รหัสผิด 5 ครั้ง บัญชีถูกล็อก 15 นาที' : 'รหัสผ่านไม่ถูกต้อง (เหลือ ' + (5 - n) + ' ครั้ง)', 'BADPASS');
       }
-      env.update('Users', function (x) { return x.id === u.id; }, function (x) { x.failCount = '0'; x.lockUntil = ''; });
+      if (String(u.failCount || '0') !== '0' || u.lockUntil) env.update('Users', function (x) { return x.id === u.id; }, function (x) { x.failCount = '0'; x.lockUntil = ''; }); /* ปกติไม่มีอะไรต้องรีเซ็ต: ข้ามการอ่านเขียนชีต Users ทั้งตาราง */
       var token = issueDevice(u.id, q.deviceId, q.deviceInfo, q.ip);
       audit('login', u.id, '');
       return { token: token, user: privUser(u) };
@@ -1271,7 +1271,7 @@ var KID = (function () {
     }
     var T0 = 0, LW = 0;
     /* Demo เท่านั้น: ใส่เวลาที่หลังบ้านใช้ (_ms รวม · _lock รอคิวล็อก) ในคำตอบ เพื่อหาว่าช้าที่หลังบ้านหรือที่เครื่อง */
-    function handle(req) { T0 = Date.now(); LW = 0; var r = handle0(req); if (env.demo && env.demo()) { r._ms = Date.now() - T0; r._lock = LW; } return r; }
+    function handle(req) { T0 = Date.now(); LW = 0; if (env.prof) env.prof(true); var r = handle0(req); if (env.demo && env.demo()) { r._ms = Date.now() - T0; r._lock = LW; if (env.prof) r._io = env.prof(); } return r; }
     function handle0(req) {
       try {
         req = req || {};
@@ -2179,6 +2179,6 @@ function boot() {
 boot();
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.8';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.9';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
