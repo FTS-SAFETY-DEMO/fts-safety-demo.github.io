@@ -2443,7 +2443,7 @@ function review() {
   if (list.length) { $('#fE').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   var r = v.report, star = HZR.isBirdStrike(r.topicText) || S.lists.topics.some(function (t) { return t.autoStar === '1' && HZR.normTopic(t.text) === HZR.normTopic(r.topicText); }) ? '1' : '';
   var tg = HZR.tgMessage(Object.assign({}, r, { star: star, guest: S.user ? '' : '1' }));
-  modal('ตรวจทานก่อนส่ง', kv(Object.assign({}, rowFromReport(r), { star: star, guest: S.user ? '' : '1' }), true) + thumbsHtml(r.photos) + '<h3>ข้อความที่จะแจ้งใน Telegram (Topic 8)</h3><div class="tg">' + tg + '</div><p class="tgnote">ยังไม่ส่ง Telegram จริงจนกว่าจะสรุปเรื่องหน้าเว็บ · ระบบจริงส่งรูปเป็นอัลบั้มตามหลังข้อความ</p><div class="err" id="rvE" role="alert"></div><div id="rvG" class="sec" hidden><p class="hint">บัญชี KPS-ID ไม่ตอบ ส่งใบเดิมแบบไม่ระบุตัวตนได้ · มีป้าย "ไม่ได้เข้าสู่ระบบ" · ไม่นับใน Top Reporter</p><div class="fld"><label class="req" for="rvNm">ชื่อผู้รายงาน</label><input id="rvNm" type="text" maxlength="80" autocomplete="name" value="' + esc(r.p1.name) + '"></div><div class="fld"><label class="req" for="rvPh">เบอร์โทร</label><input id="rvPh" type="tel" maxlength="12" autocomplete="tel" value="' + esc(r.p1.phone || (S.user && r.p1.id === S.user.id ? S.user.phone : '')) + '"></div><button class="btn pri" type="button" id="rvAnon">ส่งแบบไม่ระบุตัวตน</button></div><div class="btns"><button class="btn" type="button" id="rvBack">แก้ไข</button><button class="btn pri" type="button" id="rvOk">ยืนยันส่ง</button></div>', function (m) {
+  modal('ตรวจทานก่อนส่ง', kv(Object.assign({}, rowFromReport(r), { star: star, guest: S.user ? '' : '1' }), true) + thumbsHtml(r.photos) + '<h3>ข้อความที่จะแจ้งใน Telegram (Topic 8)</h3><div class="tg">' + tg + '</div><p class="tgnote">ยังไม่ส่ง Telegram จริงจนกว่าจะสรุปเรื่องหน้าเว็บ · ระบบจริงส่งรูปเป็นอัลบั้มตามหลังข้อความ</p><div class="err" id="rvE" role="alert"></div><div id="rvG" class="sec" hidden><p class="hint">บัญชี KPS-ID ไม่ตอบ คุณยังเข้าสู่ระบบอยู่ กด "ยืนยันส่ง" อีกครั้งเพื่อส่งในชื่อคุณ หรือส่งใบเดิมแบบไม่ระบุตัวตน · แบบไม่ระบุตัวตนมีป้าย "ไม่ได้เข้าสู่ระบบ" · ไม่นับใน Top Reporter</p><div class="fld"><label class="req" for="rvNm">ชื่อผู้รายงาน</label><input id="rvNm" type="text" maxlength="80" autocomplete="name" value="' + esc(r.p1.name) + '"></div><div class="fld"><label class="req" for="rvPh">เบอร์โทร</label><input id="rvPh" type="tel" maxlength="12" autocomplete="tel" value="' + esc(r.p1.phone || (S.user && r.p1.id === S.user.id ? S.user.phone : '')) + '"></div><button class="btn pri" type="button" id="rvAnon">ส่งแบบไม่ระบุตัวตน</button></div><div class="btns"><button class="btn" type="button" id="rvBack">แก้ไข</button><button class="btn pri" type="button" id="rvOk">ยืนยันส่ง</button></div>', function (m) {
     m.q('#rvBack').onclick = m.close;
     m.q('#rvOk').onclick = function () { send(m.q('#rvOk'), !S.user); };
     m.q('#rvAnon').onclick = function () {
@@ -2459,7 +2459,7 @@ function review() {
         var rep = draft(); if (who) { rep.p1 = { name: who.name, phone: who.phone, role: (rep.p1 || {}).role || '' }; if (rep.p2) rep.p2 = { name: rep.p2.name, role: rep.p2.role, phone: rep.p2.phone }; }
         return api('submit', { token: anon ? '' : token(), report: rep, pow: pow || undefined, human: { ms: Date.now() - S.started, ev: S.ev, hp: hp ? hp.value : '' } });
       }).then(function (res) {
-        if (!res.ok && res.code === 'KID') m.q('#rvG').hidden = false; /* ผู้ใช้เลือกเอง ไม่ส่งอัตโนมัติ · รหัสใบเดิม หลังบ้านไม่บันทึกซ้ำ */
+        if (!res.ok && res.code === 'KID' && S.user) m.q('#rvG').hidden = false; /* ผู้ใช้เลือกเอง ไม่ส่งอัตโนมัติ · รหัสใบเดิม หลังบ้านไม่บันทึกซ้ำ */
         if (!res.ok) { var f = res.fields ? Object.keys(res.fields).map(function (x) { return res.fields[x]; }).join(' · ') : ''; throw new Error(res.error + (f ? ': ' + f : '')); }
         m.close(); dropDraft_(); F = null; S.tab = 'report'; render(); done(res); /* ผลขึ้นทันที ไม่รอโหลดข้อมูลใหม่ */
         load().then(render, function () { /* โหลดใหม่ไม่ได้ ไม่กระทบหน้าต่างผล */ });
@@ -2468,7 +2468,7 @@ function review() {
   });
 }
 function done(res) {
-  modal('ส่งรายงานแล้ว', '<p class="sub">บันทึกลงชีต "KPS - HAZARD REPORT" แล้ว' + (res.star ? ' · <span class="star">💀 ติดกะโหลก</span>' : '') + '</p><h3>ข้อความที่ระบบจะแจ้งใน Telegram</h3><div class="tg">' + (res.tg || '') + '</div><p class="tgnote">ยังไม่ส่งเข้า Telegram (รอสรุปเรื่องหน้าเว็บ)</p><div class="btns"><button class="btn" type="button" id="dLog">ดู Report Log</button><button class="btn pri" type="button" id="dNew">รายงานเรื่องใหม่</button></div>', function (m) {
+  modal('ส่งรายงานแล้ว', '<p class="sub">บันทึกลงชีต "KPS - HAZARD REPORT" แล้ว' + (res.star ? ' · <span class="star">💀 ติดกะโหลก</span>' : '') + '</p><h3>ข้อความที่ระบบจะแจ้งใน Telegram</h3><div class="tg">' + (res.tg || '') + '</div><p class="tgnote">ยังไม่ส่งเข้า Telegram (รอสรุปเรื่องหน้าเว็บ)</p>' + (typeof res._ms === 'number' ? '<p class="hint">หลังบ้านใช้ ' + (res._ms / 1000).toFixed(1) + ' วิ · รอคิว ' + ((res._lock || 0) / 1000).toFixed(1) + ' วิ</p>' : '') + '<div class="btns"><button class="btn" type="button" id="dLog">ดู Report Log</button><button class="btn pri" type="button" id="dNew">รายงานเรื่องใหม่</button></div>', function (m) {
     var dl = m.q('#dLog'); if (dl) dl.onclick = function () { m.close(); S.tab = 'log'; render(); };
     m.q('#dNew').onclick = m.close;
   });
@@ -2527,6 +2527,6 @@ load().then(function () {
 })();
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.10';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.11';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>

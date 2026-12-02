@@ -652,6 +652,14 @@ h2 small.en{display:block;font-size:.62em;font-weight:500;color:var(--mute);lett
 .tut .tcard{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(calc(100vw - 32px),440px);background:var(--card);color:var(--ink);border-radius:14px;padding:14px 16px;pointer-events:auto;box-shadow:0 12px 40px rgba(0,0,0,.45);border:2px solid #facc15}
 .tut .tcard.top{bottom:auto;top:max(16px,env(safe-area-inset-top,0px))}
 .tut .tcard p{margin:6px 0 8px}
+.tut .tcard{display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
+.tut .thd{flex:none;display:flex;align-items:center;gap:10px}.tut .thd b{flex:1;min-width:0}
+.tut .tskip{flex:none;min-height:44px;min-width:72px;justify-content:center;font-weight:700}
+.tut .tbody{min-height:0;overflow-y:auto;overscroll-behavior:contain} /* จอเตี้ย: เนื้อหาเลื่อน ปุ่มข้ามอยู่บนเสมอ */
+.formcol{position:relative}
+.formcol>.tutq{position:absolute;z-index:2;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:2px solid var(--sky);background:var(--card);color:var(--sky2);font-size:22px;font-weight:700;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.formcol>.tutq:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.formcol>form.card h2{padding-right:52px}
 
 .modal.full{width:min(1400px,100%)}
 .heatlegend .hsw{display:inline-flex;align-items:center;gap:4px;font-weight:600}
@@ -781,7 +789,8 @@ html:not([data-boot]) .bootfail{display:block;visibility:hidden;animation:bootsh
   <!-- ================= REPORT ================= -->
   <section id="v-report" class="view">
     <div class="grid2">
-      <div>
+      <div class="formcol">
+        <button type="button" class="tutq" id="tutBtn" aria-label="วิธีรายงาน (เปิดบทแนะนำ)" title="วิธีรายงาน">?</button>
         <form class="card" id="reportForm" novalidate>
           <h2><span class="tnw">รายงาน</span><wbr><span class="tnw">สิ่งอันตราย</span><wbr><span class="tnw">ต่อการบิน</span> <small class="en">Dangerous Goods Report</small></h2>
           <p class="sub" id="reporterLine">ผู้รายงาน: —</p>
@@ -3697,11 +3706,21 @@ async function viewReportPhoto(reportId, dev) {
   if (!r.ok) return toast(r.error, 'bad');
   openImageLightbox(r.data, `${r.species} · ${W.thDate(r.date)}`);
 }
-/* ========================= บทแนะนำการใช้งานครั้งแรก (ผูกกับบัญชี · ข้ามไม่ได้) ========================= */
-const TUT = { on: false };
-function maybeTutorial() { if (isUser() && S.user && !S.user.tutorial && !TUT.on && !$('.alertfx') && !$('.lvlup')) startTutorial(); }
+/* ========================= บทแนะนำการใช้งาน (ข้ามได้ · แสดงเองครั้งแรกต่อบัญชี · เปิดดูซ้ำที่ปุ่ม ?) ========================= */
+const TUT = { on: false, shown: {} };
+const TUT_KEY = id => 'kpswcr_tut_v1_' + id;
+/* เคยแสดงแล้ว = เก็บในเครื่องผูกกับบัญชี (+ ในหน่วยความจำ เผื่อ localStorage ใช้ไม่ได้) · เครื่องอื่นดูจาก user.tutorial ที่หลังบ้าน */
+function tutSeen(id) { return !!(TUT.shown[id] || LS.get(TUT_KEY(id))); }
+function tutMark(id) { TUT.shown[id] = 1; LS.set(TUT_KEY(id), new Date().toISOString()); }
+async function tutSave() {
+  if (!isUser() || S.user.tutorial) return;
+  const id = S.user.id;
+  try { const r = await api('tutorialDone', { token: S.token }); if (r.ok && S.user && S.user.id === id) S.user.tutorial = r.tutorial; } catch (e) { }
+}
+function maybeTutorial() { if (isUser() && S.user && !S.user.tutorial && !tutSeen(S.user.id) && !TUT.on && !$('.alertfx') && !$('.lvlup')) startTutorial(); }
 function startTutorial() {
-  TUT.on = true; MODALS.slice().forEach(x => x.close()); go('report', true);
+  if (TUT.on) return;
+  TUT.on = true; if (isUser()) tutMark(S.user.id); MODALS.slice().forEach(x => x.close()); go('report', true);
   const ov = document.createElement('div'); ov.className = 'tut';
   ov.innerHTML = '<div class="tb"></div><div class="tb"></div><div class="tb"></div><div class="tb"></div><div class="tspot"></div><div class="tcard" role="dialog" aria-modal="true" aria-live="polite"></div>';
   document.body.appendChild(ov);
@@ -3716,7 +3735,7 @@ function startTutorial() {
       done: e => e && e.type === 'input' && e.target.id === 'alt' },
     { area: ['#submitBtn'], title: 'ขั้นที่ 5/5 · ส่งรายงาน', text: 'ตรวจคะแนนแล้วกด <b>ส่งรายงาน</b> ระบบจะให้ตรวจสอบอีกครั้งก่อนส่งจริง (บทแนะนำนี้ยังไม่ส่ง)', final: true }
   ];
-  let i = 0, raf = 0;
+  let i = 0, raf = 0, alive = true;
   const rect = () => {
     const rs = steps[i].area.map(q => $(q)).filter(el => el && el.offsetParent !== null).map(el => el.getBoundingClientRect());
     if (!rs.length) return null;
@@ -3728,7 +3747,9 @@ function startTutorial() {
     const over = MODALS.length > 0 || !$('#lightbox').classList.contains('hide');
     ov.style.display = over ? 'none' : '';
     if (over) { raf = requestAnimationFrame(place); return; }
-    const r = rect(); if (!r) { raf = requestAnimationFrame(place); return; }
+    const r = rect();
+    if (!r) { [t1, t2, t3, t4, spot].forEach(el => Object.assign(el.style, { width: '0px', height: '0px' })); spot.style.display = 'none'; raf = requestAnimationFrame(place); return; } /* หาจุดไม่เจอ: ไม่บังอะไรไว้ */
+    spot.style.display = '';
     const W2 = innerWidth, H2 = innerHeight, st = (el, l, t, w, h) => Object.assign(el.style, { left: l + 'px', top: t + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
     st(t1, 0, 0, W2, r.y); st(t2, 0, r.y + r.h, W2, H2 - r.y - r.h); st(t3, 0, r.y, r.x, r.h); st(t4, r.x + r.w, r.y, W2 - r.x - r.w, r.h);
     st(spot, r.x, r.y, r.w, r.h);
@@ -3738,26 +3759,30 @@ function startTutorial() {
   const show = () => {
     const st = steps[i];
     const lk = st.locked && st.locked();
-    card.innerHTML = `<b>${st.title}</b><p>${lk ? st.lockedText : st.text}</p>${lk ? '<button class="btn pri" type="button" id="tutNext">ถัดไป</button>' : ''}${st.final ? '<button class="btn pri" type="button" id="tutDone">เข้าใจแล้ว — เริ่มใช้งาน</button>' : lk ? '' : '<small class="hint">ทำตามขั้นตอนเพื่อไปต่อ · บทแนะนำนี้แสดงครั้งเดียวต่อบัญชี</small>'}`;
+    card.innerHTML = `<div class="thd"><b>${st.title}</b><button class="btn tskip" type="button" id="tutSkip">ข้าม</button></div><div class="tbody"><p>${lk ? st.lockedText : st.text}</p>${lk ? '<button class="btn pri" type="button" id="tutNext">ถัดไป</button>' : ''}${st.final ? '<button class="btn pri" type="button" id="tutDone">เข้าใจแล้ว — เริ่มใช้งาน</button>' : lk ? '' : '<small class="hint">ทำตามขั้นตอนเพื่อไปต่อ หรือกด “ข้าม” · เปิดดูซ้ำได้ที่ปุ่ม ?</small>'}</div>`;
+    card.querySelector('#tutSkip').onclick = () => close('ข้ามบทแนะนำแล้ว — เปิดดูซ้ำได้ที่ปุ่ม ?');
     const el = $(st.area[0]); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    const d = card.querySelector('#tutDone'); if (d) d.onclick = finish;
+    const d = card.querySelector('#tutDone'); if (d) d.onclick = () => close();
     const nx = card.querySelector('#tutNext'); if (nx) nx.onclick = () => { i++; show(); };
   };
   const onClick = e => {
-    if (!TUT.on) return;
-    if (steps[i].final && e.target.closest('#submitBtn')) { e.preventDefault(); e.stopPropagation(); finish(); return; }
-    setTimeout(() => { if (TUT.on && !steps[i].final && steps[i].done(e)) { i++; show(); } }, 60);
+    if (!alive || ov.contains(e.target)) return; /* ปุ่มบนการ์ดทำงานของตัวเอง ไม่นับเป็นการทำขั้นตอน */
+    if (steps[i].final && e.target.closest('#submitBtn')) { e.preventDefault(); e.stopPropagation(); close(); return; }
+    setTimeout(() => { if (alive && !steps[i].final && steps[i].done(e)) { i++; show(); } }, 60);
   };
-  const onInput = e => { if (TUT.on && !steps[i].final && steps[i].done(e)) { const cur = i; setTimeout(() => { if (TUT.on && i === cur) { i++; show(); } }, 400); } };
-  const onSubmit = e => { if (TUT.on) { e.preventDefault(); e.stopImmediatePropagation(); finish(); } };
-  document.addEventListener('click', onClick, true); document.addEventListener('input', onInput, true);
+  const onInput = e => { if (alive && !steps[i].final && steps[i].done(e)) { const cur = i; setTimeout(() => { if (alive && i === cur) { i++; show(); } }, 400); } };
+  const onSubmit = e => { if (alive) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
+  /* Esc = ข้าม · จับก่อนตัวปิดหน้าต่างอื่น: ถ้ามีหน้าต่าง / ภาพขยาย / ALERT ซ้อนอยู่ ให้ Esc ปิดอันนั้นก่อน */
+  const onKey = e => { if (alive && e.key === 'Escape' && !MODALS.length && $('#lightbox').classList.contains('hide') && !$('.alertfx') && !$('.lvlup')) close('ข้ามบทแนะนำแล้ว — เปิดดูซ้ำได้ที่ปุ่ม ?'); };
+  document.addEventListener('click', onClick, true); document.addEventListener('input', onInput, true); document.addEventListener('keydown', onKey, true);
   $('#reportForm').addEventListener('submit', onSubmit, true);
-  async function finish() {
-    const r = await api('tutorialDone', { token: S.token });
-    if (r.ok && S.user) S.user.tutorial = r.tutorial;
-    TUT.on = false; cancelAnimationFrame(raf); ov.remove();
-    document.removeEventListener('click', onClick, true); document.removeEventListener('input', onInput, true); $('#reportForm').removeEventListener('submit', onSubmit, true);
-    toast('พร้อมใช้งานแล้ว — รายงานได้ทันที', 'ok');
+  /* ปิดทันทีโดยไม่รอหลังบ้าน (หลังบ้านช้าต้องไม่ทำให้บทแนะนำค้างบังจอ) แล้วค่อยบันทึกเบื้องหลัง */
+  function close(msg) {
+    if (!alive) return;
+    alive = false; TUT.on = false; cancelAnimationFrame(raf); ov.remove();
+    document.removeEventListener('click', onClick, true); document.removeEventListener('input', onInput, true); document.removeEventListener('keydown', onKey, true); $('#reportForm').removeEventListener('submit', onSubmit, true);
+    toast(msg || 'พร้อมใช้งานแล้ว — รายงานได้ทันที', 'ok');
+    tutSave();
   }
   show(); place();
 }
@@ -5186,6 +5211,7 @@ function bindUI() {
   $('#tabs').onclick = e => { const t = e.target.closest('[data-view]'); if (t) go(t.dataset.view, true); };
   window.addEventListener('hashchange', () => go((location.hash || '').slice(1)));
   $('#userBtn').onclick = showSettings;
+  $('#tutBtn').onclick = () => startTutorial();
   $('#relLink').onclick = e => { if (API.mode !== 'gas' || !S.appUrl) { e.preventDefault(); location.reload(); } };
   const seg = (id, attr, fn) => { $(id).onclick = e => { const b = e.target.closest('[data-' + attr + ']'); if (!b) return; pressed($(id), attr, b.dataset[attr]); fn(b.dataset[attr]); }; };
   seg('#riskSeg', 'm', v => { DASH.mode = v; renderRisk(); });
@@ -5327,6 +5353,6 @@ init().catch(e => { console.error(e); window.__bootShow((e && e.message) || e); 
 }
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.10';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.11';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
