@@ -444,7 +444,7 @@ tr:hover td{background:var(--skyt);background:color-mix(in srgb,var(--skyt) 45%,
   .top-in{gap:6px}
   .brand{font-size:15px;gap:8px}.brand .logo{width:32px;height:32px}
   .ibtn{width:36px;height:36px;border-radius:10px}
-  .ubtn{max-width:30vw;padding:4px 10px;min-height:36px}
+  .ubtn{max-width:42vw;padding:4px 10px;min-height:36px} /* ปุ่มเมนูเหลือปุ่มเดียว (2026-12-02) → "ไม่ได้เข้าสู่ระบบ" เต็มคำที่ 375 px */
   .st b{font-size:15px;overflow:hidden;text-overflow:ellipsis}
   .st .lvl{font-size:12px;padding:0 7px}
 }
@@ -527,12 +527,6 @@ button.profph{cursor:zoom-in}
 .cropbox canvas:active{cursor:grabbing}
 .cropmask{position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 0 0 999px rgba(5,10,20,.62);outline:2px solid #fff;outline-offset:-2px}
 .cprange{width:100%;accent-color:var(--sky)}
-.pwwrap{position:relative;display:block}
-.pwwrap>.in{padding-right:48px}
-.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:var(--mute);border-radius:10px;cursor:pointer;display:grid;place-items:center}
-.eye:hover{background:var(--card2);color:var(--sky2)}
-.eye[aria-pressed=true]{color:var(--sky2)}
-.eye .i{width:20px;height:20px}
 .usec{border:1px solid var(--line);border-radius:14px;margin:10px 0;padding:0 12px 12px;background:var(--card)}
 .usec>summary{cursor:pointer;padding:12px 0;font-size:1.02em}
 .usub{margin:10px 0 6px}
@@ -756,8 +750,7 @@ html:not([data-boot]) .bootfail{display:block;visibility:hidden;animation:bootsh
       <div class="logo"><svg class="i"><use href="#i-plane"/></svg></div>
       <div>KPS-DGR<small>Dangerous Goods Report · สนามบินกำแพงแสน</small></div>
     </div>
-    <button class="ubtn" id="userBtn" type="button" aria-label="บัญชีผู้ใช้"><svg class="i"><use href="#i-user"/></svg><span id="userBtnName">กำลังโหลด…</span></button>
-    <button class="ibtn" id="menuBtn" type="button" aria-label="เมนู" title="แจ้งปัญหา / ผู้พัฒนา"><svg class="i"><use href="#i-menu"/></svg></button>
+    <button class="ubtn" id="userBtn" type="button" aria-label="บัญชีของฉัน"><svg class="i"><use href="#i-user"/></svg><span id="userBtnName">กำลังโหลด…</span></button>
   </div>
   <div class="status" id="statusBand">
     <div class="st"><small>ช่วงเวลาปัจจุบัน</small><b id="stWin">—</b></div>
@@ -772,7 +765,7 @@ html:not([data-boot]) .bootfail{display:block;visibility:hidden;animation:bootsh
 <nav class="tabs" id="tabs" aria-label="หน้าหลัก">
   <div class="tabs-in" role="tablist">
     <button class="tab" role="tab" data-view="report" aria-selected="true"><svg class="i"><use href="#i-pen"/></svg>รายงาน</button>
-    <button class="tab" role="tab" data-view="dashboard" aria-selected="false"><svg class="i"><use href="#i-chart"/></svg><span class="tnw">แดชบอร์ด</span></button>
+    <button class="tab" role="tab" data-view="dashboard" aria-selected="false"><svg class="i"><use href="#i-chart"/></svg><span class="tnw">Dashboard</span></button>
     <button class="tab" role="tab" data-view="top" aria-selected="false"><svg class="i"><use href="#i-trophy"/></svg>Top Reporter</button>
     <button class="tab" role="tab" data-view="log" aria-selected="false"><svg class="i"><use href="#i-list"/></svg>Report Log</button>
     <button class="tab" role="tab" data-view="birds" aria-selected="false"><svg class="i"><use href="#i-book"/></svg><span class="txl">ข้อมูลสิ่งอันตราย</span><span class="txs tnw">สิ่งอันตราย</span></button>
@@ -975,7 +968,7 @@ html:not([data-boot]) .bootfail{display:block;visibility:hidden;animation:bootsh
   <section id="v-top" class="view hide">
     <div class="card topcard" id="allCard">
       <div class="cardhead">
-        <div><h2>TOP REPORTER · ตลอดกาล</h2><p class="sub" style="margin:0">จัดอันดับตามจำนวนรายงานสะสม (ไม่นับโหมดไม่ระบุตัวตน)</p></div>
+        <div><h2>TOP REPORTER · ตลอดกาล</h2><p class="sub" style="margin:0">จัดอันดับตามจำนวนรายงานสะสม (ไม่นับรายงานแบบไม่ระบุตัวตน)</p></div>
       </div>
       <div id="allBoards"></div>
     </div>
@@ -1084,8 +1077,8 @@ var WCR = (function () {
       { k: 'stdWindowMinutes', label: 'ความยาวช่วงมาตรฐาน (นาที) — 2 ชม. 40 นาที = 160', min: 30, max: 600, step: 1 },
       { k: 'thresholdMedium', label: 'เกณฑ์ "ปานกลาง" เริ่มที่คะแนน', min: 1, max: 100000, step: 1 },
       { k: 'thresholdSevere', label: 'เกณฑ์ "รุนแรง" เริ่มที่คะแนน', min: 1, max: 100000, step: 1 },
-      { k: 'thrAuto', label: 'ปรับเกณฑ์ตามชนนกจาก HZR อัตโนมัติ (0 = ปิด, 1 = เปิด ใช้ได้เมื่อใช้บัญชีกลาง)', min: 0, max: 1, step: 1 },
-      { k: 'birdPush', label: 'ส่งรายงานนกให้ KPS-FSO สำรวจนกอพยพ (0 = ปิด, 1 = เปิด ใช้ได้เมื่อใช้บัญชีกลาง)', min: 0, max: 1, step: 1 },
+      { k: 'thrAuto', label: 'ปรับเกณฑ์ตามชนนกจาก HZR อัตโนมัติ (0 = ปิด, 1 = เปิด ใช้ได้เมื่อใช้บัญชี KPS-ID)', min: 0, max: 1, step: 1 },
+      { k: 'birdPush', label: 'ส่งรายงานนกให้ KPS-FSO สำรวจนกอพยพ (0 = ปิด, 1 = เปิด ใช้ได้เมื่อใช้บัญชี KPS-ID)', min: 0, max: 1, step: 1 },
       { k: 'baselineDays', label: 'ค่าฐานรายวัน: จำนวนวันบิน (จ.–ศ.) ย้อนหลังที่นำคะแนนมาเฉลี่ย — ใช้เป็นค่าตั้งต้นของทุกช่วงในวันนั้น', min: 1, max: 20, step: 1 }] },
     { title: 'ค่าขนาดสัตว์ / ระดับความเสี่ยงสิ่งอันตราย', fields: [
       { k: 'sizeS', label: 'ขนาดเล็ก (ปีก < 1 ฟุต) · ความเสี่ยงต่ำ', min: 0, max: 100, step: 0.1 },
@@ -1979,7 +1972,7 @@ var WCR = (function () {
   }
 
   /* ข้อความบอกว่าใครลบรายงาน / ยกเลิก ALERT ได้ — ต้องตรงกับ canDelete / canAtc (t380 ตรวจทั้งสองโหมด) */
-  var RIGHTS_TH = { central: 'ATC ที่ DEV ยืนยันฐานะแล้ว, นภบ., ผช.นภบ. ที่เป็น IP ยืนยันฐานะแล้ว และ DEV', local: 'ATC ที่ผู้พัฒนายืนยันฐานะแล้ว' };
+  var RIGHTS_TH = { central: 'ATC ที่ DEV ยืนยันฐานะแล้ว, นภบ., ผช.นภบ. ที่เป็น IP ยืนยันฐานะแล้ว และ DEV', local: 'ATC ที่ DEV ยืนยันฐานะแล้ว' };
   
 
   return {
@@ -2298,22 +2291,7 @@ function busy(btn, on, label) {
   if (on) { btn.dataset.html = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<svg class="i spin"><use href="#i-sync"/></svg>${esc(label || 'กำลังดำเนินการ…')}`; }
   else { btn.disabled = false; if (btn.dataset.html) btn.innerHTML = btn.dataset.html; }
 }
-/** ปุ่มรูปตา: ช่องรหัสผ่าน/รหัสยืนยันทุกช่อง (รวมที่สร้างภายหลังในกล่องโต้ตอบ) เปิดดูข้อความได้ */
-function eyeify(root) {
-  (root || document).querySelectorAll('input[type=password]:not([data-eye])').forEach(inp => {
-    inp.dataset.eye = '1';
-    const w = document.createElement('span'); w.className = 'pwwrap';
-    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'eye'; b.setAttribute('aria-label', 'แสดงรหัส'); b.setAttribute('aria-pressed', 'false'); b.innerHTML = ic('eye');
-    b.onclick = () => {
-      const show = inp.type === 'password'; inp.type = show ? 'text' : 'password';
-      b.setAttribute('aria-pressed', String(show)); b.setAttribute('aria-label', show ? 'ซ่อนรหัส' : 'แสดงรหัส'); b.innerHTML = ic(show ? 'eyeoff' : 'eye'); inp.focus();
-    };
-    w.appendChild(b);
-  });
-}
-new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) eyeify(n); }))).observe(document.body, { childList: true, subtree: true });
-eyeify();
+/* ปุ่มรูปตา 👁 ในช่องรหัสทุกช่อง: ใช้ของ KIDC (ทุกแอปชุดเดียวกัน 2026-12-02) — ของ DGR เดิมเอาออก ไม่ให้มี 2 ปุ่มซ้อนกัน */
 /** กล่องกรอกรหัส: onSubmit คืนค่า '' / undefined = สำเร็จ (ปิดกล่อง) หรือข้อความผิดพลาด (ให้ลองใหม่ได้) */
 function askPasscode(title, desc, extra, onSubmit) {
   const m = modal({
@@ -2518,11 +2496,11 @@ var KIDC = (function () {
   var TRIAL = { ID: 'id.html', DGR: 'dgr.html', HZR: 'hzr.html', CONT: 'cont.html', FSO: 'fso.html' };
   /* ปุ่มสลับแอป (ทุกแอปใช้ชุดเดียวกัน) */
   var APPS = [
+    { app: 'ID', name: 'KPS-MAIN', desc: 'ศูนย์กลางแอป · บัญชี KPS-ID', color: '#0369a1' },
     { app: 'HZR', name: 'KPS-HZR', desc: 'Hazard Report · รายงานอันตราย', color: '#dc2626' },
     { app: 'DGR', name: 'KPS-DGR', desc: 'รายงานนก สัตว์ สิ่งอันตราย', color: '#0284c7' },
     { app: 'CONT', name: 'KPS-CONT', desc: 'Controller / RSU · ตรวจสนามบิน', color: '#16a34a' },
-    { app: 'FSO', name: 'KPS-FSO', desc: 'นภบ. · ข้อขัดข้อง คำร้อง Dashboard', color: '#ea580c' },
-    { app: 'ID', name: 'KPS-MAIN', desc: 'ศูนย์กลางแอป · บัญชี KPS-ID', color: '#0369a1' }
+    { app: 'FSO', name: 'KPS-FSO', desc: 'นภบ. · ข้อขัดข้อง Dashboard เครื่องมือ นภบ.', color: '#ea580c' }
   ];
   var APPS_CSS = '.kidc-appbtn{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}' +
     '.kidc-appbtn svg{width:18px;height:18px;fill:currentColor}' +
@@ -2552,7 +2530,12 @@ var KIDC = (function () {
     '.kidc-iss{border:1px solid var(--line,#d5e2ee);border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:var(--card2,#f3f7fb);font-size:14px}' +
     '.kidc-pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:var(--chip,#e0f0fb);color:var(--chipInk,#0c4a6e);margin-right:4px}' +
     '.kidc-pill.u{background:#fee2e2;color:#b91c1c}.kidc-pill.d{background:#dcfce7;color:#15803d}' +
-    '.kidc-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.kidc-kv dt{color:var(--mute,#56708a)}.kidc-kv dd{margin:0}';
+    '.kidc-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.kidc-kv dt{color:var(--mute,#56708a)}.kidc-kv dd{margin:0}' +
+    '.kidc-appbtn[data-kidc-apps]+.kidc-appbtn[data-kidc-menu]{display:none}' +
+    '.kidc-h{font-size:13px;font-weight:600;color:var(--mute,#56708a);margin:4px 2px 0}.kidc-list{display:grid;gap:6px}' +
+    '.kidc-app{display:grid;grid-template-columns:8px 1fr auto;gap:12px;align-items:center;padding:10px 12px 10px 0;border:1px solid var(--line,#d5e2ee);border-radius:12px;text-decoration:none;color:inherit;min-height:56px;overflow:hidden;background:var(--card,#fff)}' +
+    '.kidc-app[aria-current]{background:var(--card2,#f3f7fb)}.kidc-app .bar{align-self:stretch;border-radius:0 4px 4px 0}.kidc-app b{display:block;font-weight:600;font-size:15px}.kidc-app small{display:block;color:var(--mute,#56708a);font-size:12.5px}.kidc-app .here{font-size:12px;color:var(--mute,#56708a)}' +
+    '.kidc-pw{position:relative;display:block}.kidc-pw>input{width:100%;padding-right:46px!important}.kidc-eye{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:40px;border:0;background:none;color:var(--mute,#56708a);cursor:pointer;display:grid;place-items:center;padding:0}.kidc-eye svg{width:20px;height:20px}';
   var MENU_ICON = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3" width="14" height="2" rx="1"/><rect x="2" y="8" width="14" height="2" rx="1"/><rect x="2" y="13" width="14" height="2" rx="1"/></svg>';
   var APP_ICON = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="3" cy="3" r="2"/><circle cx="9" cy="3" r="2"/><circle cx="15" cy="3" r="2"/><circle cx="3" cy="9" r="2"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="9" r="2"/><circle cx="3" cy="15" r="2"/><circle cx="9" cy="15" r="2"/><circle cx="15" cy="15" r="2"/></svg>';
   var mem = {};
@@ -2625,42 +2608,62 @@ var KIDC = (function () {
     });
   }
   /* แถบเมนูของ KPS-FSO ใช้ร่วมกัน 2 หน้า: fso (ยื่นเรื่อง / กล่องข้อความ) และ HZR ในโหมด FSO (Dashboard / Report Log) */
-  var FSO_TABS = [['send', 'ยื่นเรื่อง', 'FSO', '#send'], ['inbox', 'กล่องข้อความ', 'FSO', '#inbox'], ['dash', 'Dashboard', 'HZR', '#fso'], ['log', 'Report Log', 'HZR', '#fso-log']];
-  /** access = นภบ. / ผช.นภบ. / DEV (คนอื่นเห็นเฉพาะยื่นเรื่อง) */
+  var FSO_TABS = [['inbox', 'กล่องข้อความ', 'FSO', '#inbox'], ['tools', 'เครื่องมือ นภบ.', 'FSO', '#tools'], ['dash', 'Dashboard', 'HZR', '#fso'], ['log', 'Report Log', 'HZR', '#fso-log']];
+  /** access = นภบ. / ผช.นภบ. / DEV · คนอื่นไม่เห็นแท็บ (หน้าแอปแสดงว่าไม่มีสิทธิ์เอง) */
   function fsoAccess(u) { var r = u ? (u.appRole || (u.appRoles || {}).HZR || '') : ''; return !!u && (!!u.isDev || r === 'นภบ.' || r === 'ผช.นภบ.'); }
   function fsoTabsHtml(cur, access, badge) {
-    return FSO_TABS.filter(function (t) { return access || t[0] === 'send'; }).map(function (t) { return '<button type="button" role="tab" data-fso="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + t[1] + (t[0] === 'inbox' && badge ? ' <i class="fsob">' + badge + '</i>' : '') + '</button>'; }).join('');
+    if (!access) return '';
+    return FSO_TABS.map(function (t) { return '<button type="button" role="tab" data-fso="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + t[1] + (t[0] === 'inbox' && badge ? ' <i class="fsob">' + badge + '</i>' : '') + '</button>'; }).join('');
   }
   function fsoGo(id) { var t = FSO_TABS.filter(function (x) { return x[0] === id; })[0]; if (t) location.href = url(t[2]) + t[3]; }
-  function appLinks(current) { return APPS.map(function (a) { return { app: a.app, name: a.name, desc: a.desc, color: a.color, url: url(a.app), current: a.app === current }; }); }
+  /* ผู้ใช้ 2026-12-02: FSO เห็นเฉพาะ ผช.นภบ. / นภบ. / DEV · OTHER, ATC และไม่ระบุตัวตน เห็นแค่ MAIN HZR DGR (+ แจ้งปัญหา) · หลังบ้านของแต่ละแอปยังตรวจสิทธิ์เอง ตรงนี้แค่ซ่อนเมนู
+   * KPS-MAIN จดฐานะของบัญชีที่ลงชื่อไว้ (noteUser) ให้แอปที่ไม่รู้ฐานะเอง (เช่น DGR) ใช้ · ผูกกับ token จึงเปลี่ยนบัญชีแล้วไม่ใช้ของเก่า */
+  var VIEW_KEY = 'kpsid_view';
+  function tokTag(t) { var h = 5381; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) % 2147483647; return h.toString(36); }
+  function viewOf(u) {
+    if (!u || typeof u !== 'object') return null;
+    var r = String(u.role || ''), known = u.isDev || /^(IP|SP|ATC|OTHER)$/.test(r) || fsoAccess(u);
+    return known ? { cont: !!u.isDev || r === 'IP' || r === 'SP' || (u.appRoles || {}).CONT === 'หน.ผู้ควบคุม', fso: fsoAccess(u) } : null;
+  }
+  function noteUser(u) { var s = session(), v = viewOf(u); if (s && v) set(VIEW_KEY, JSON.stringify({ t: tokTag(s.token), cont: v.cont, fso: v.fso }), 'local'); }
+  function appView() {
+    var v = viewOf(CFG && CFG.user ? CFG.user() : null), s = session();
+    if (v) { if (CFG && CFG.app === 'ID') noteUser(CFG.user()); return v; }
+    if (!s) return { cont: false, fso: false }; /* ไม่ระบุตัวตน: MAIN HZR DGR เท่านั้น (ผู้ใช้ 2026-12-02) */
+    try { var h = JSON.parse(get(VIEW_KEY, 'local') || 'null'); if (h && h.t === tokTag(s.token)) return { cont: !!h.cont, fso: !!h.fso }; } catch (e) { /* ไม่มีบันทึก */ }
+    return { cont: false, fso: false };
+  }
+  function appLinks(current, all) {
+    var v = all ? { cont: true, fso: true } : appView();
+    return APPS.filter(function (a) { return a.app === current || (a.app !== 'CONT' || v.cont) && (a.app !== 'FSO' || v.fso); })
+      .map(function (a) { return { app: a.app, name: a.name, desc: a.desc, color: a.color, url: url(a.app), current: a.app === current }; });
+  }
   function appsCss() { if (document.getElementById('kidc-apps-css')) return; var st = document.createElement('style'); st.id = 'kidc-apps-css'; st.textContent = APPS_CSS; document.head.appendChild(st); }
   var appsReady = false;
   function appsInstall() {
     if (appsReady || typeof document === 'undefined') return; appsReady = true; appsCss(); watchSession();
-    if (document.body) simBar(); else document.addEventListener('DOMContentLoaded', simBar);
+    if (document.body) { simBar(); eyes(); } else document.addEventListener('DOMContentLoaded', function () { simBar(); eyes(); });
     document.addEventListener('click', function (e) {
-      var el = e.target && e.target.closest ? e.target.closest('[data-kidc-apps]') : null; if (el) appMenu(el.getAttribute('data-kidc-apps'));
-      var mn = e.target && e.target.closest ? e.target.closest('[data-kidc-menu]') : null; if (mn) openMenu();
+      var el = e.target && e.target.closest ? e.target.closest('[data-kidc-apps],[data-kidc-menu]') : null; if (el) openMenu(el.getAttribute('data-kidc-apps') || '');
     });
   }
-  /** ปุ่มสลับแอปสำหรับแถบหัวของแต่ละแอป (current = DGR / HZR / CONT / ID) */
-  function appButtonHtml(current) { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-apps="' + String(current).replace(/[^A-Z]/g, '') + '" aria-label="สลับไปแอปอื่น" title="แอปอื่น">' + APP_ICON + '</button>'; }
-  function appMenu(current) {
-    appsCss();
-    var old = document.querySelector('.kidc-back'); if (old) old.parentNode.removeChild(old);
-    var esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    var b = document.createElement('div'); b.className = 'kidc-back';
-    b.innerHTML = '<nav class="kidc-apps" aria-label="แอปในระบบ KPS"><h2>แอปในระบบ KPS</h2>' + appLinks(current).map(function (a) {
-      return '<a href="' + esc(a.url) + '"' + (a.current ? ' aria-current="page"' : '') + '><span class="bar" style="background:' + a.color + '"></span><span><b>' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small></span>' + (a.current ? '<span class="here">อยู่ที่นี่</span>' : '') + '</a>';
-    }).join('') + '</nav>';
-    function close() { document.removeEventListener('keydown', key); if (b.parentNode) b.parentNode.removeChild(b); }
-    function key(e) { if (e.key === 'Escape') close(); }
-    b.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a'); if (e.target === b) close(); else if (a && a.getAttribute('aria-current')) { e.preventDefault(); close(); } });
-    document.addEventListener('keydown', key);
-    document.body.appendChild(b);
-    var first = b.querySelector('a:not([aria-current])'); if (first) first.focus();
+  /* ปุ่ม 👁 ดูรหัสในทุกช่องรหัสผ่านของทุกแอป (ผู้ใช้ 2026-12-02) */
+  var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function eye1(inp) {
+    if (inp.getAttribute('data-kidc-eye') || !inp.parentNode) return; inp.setAttribute('data-kidc-eye', '1');
+    var w = document.createElement('span'); w.className = 'kidc-pw'; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'kidc-eye'; b.setAttribute('aria-label', 'แสดงรหัส'); b.innerHTML = EYE; w.appendChild(b);
+    b.addEventListener('click', function () { var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; b.setAttribute('aria-label', show ? 'ซ่อนรหัส' : 'แสดงรหัส'); });
   }
-  /* ---- เมนูแอป: แจ้งปัญหา · เวอร์ชัน (DEV กด 5 ครั้ง) · แผงผู้พัฒนา — ทุกแอปใช้ชุดเดียวกัน (KPS-ID เป็นตัวนำ) ----
+  function eyes() {
+    var scan = function () { Array.prototype.forEach.call(document.querySelectorAll('input[type=password]:not([data-kidc-eye])'), eye1); };
+    scan(); if (typeof MutationObserver !== 'undefined') new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  }
+  /** ปุ่มเมนูในแถบหัวของแต่ละแอป: แอปในระบบ KPS + แจ้งปัญหา รวมเป็นเมนูเดียว (ผู้ใช้ 2026-12-02) · menuButtonHtml ที่วางต่อกันถูกซ่อนด้วย CSS */
+  function appButtonHtml(current) { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-apps="' + String(current).replace(/[^A-Z]/g, '') + '" aria-label="เมนู แอปในระบบ KPS และแจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
+  function appMenu(current) { openMenu(current); }
+  /* ---- เมนูแอป: แจ้งปัญหา · เวอร์ชัน (DEV กด 5 ครั้ง) · แผง DEV — ทุกแอปใช้ชุดเดียวกัน (KPS-ID เป็นตัวนำ) ----
    * แอปเรียก KIDC.setup({ app, version, mode, user(), issue(rec), devData(), issueSet(id, status), showApp }) แล้ววาง KIDC.menuButtonHtml() ในหัวแถบ */
   var CFG = null;
   function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -2676,15 +2679,23 @@ var KIDC = (function () {
   }
   function setup(cfg) { CFG = cfg; appsInstall(); }
   function menuButtonHtml() { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-menu aria-label="เมนู แจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
-  function openMenu() {
-    if (!CFG) return;
-    var m = sheet('เมนู', '<div style="display:grid;gap:8px">' +
-      '<button type="button" class="kidc-item" id="kmIss">🛠️ แจ้งปัญหาการใช้งาน</button>' +
-      (CFG.app !== 'ID' ? '<a class="kidc-item" href="' + esc2(url('ID')) + '">🏠 ไปหน้าหลัก KPS-MAIN</a>' : '') +
-      '</div><p class="kidc-ver" id="kmVer">' + esc2(appName(CFG.app) + ' v' + CFG.version) + (CFG.mode === 'demo' ? ' · โหมดสาธิต' : '') + '</p>');
-    m.q('#kmIss').onclick = function () { m.close(); issueForm(); };
-    var n = 0, t = 0;
-    m.q('#kmVer').onclick = function () { n++; clearTimeout(t); t = setTimeout(function () { n = 0; }, 3000); if (n >= 5) { n = 0; m.close(); devEnter(); } };
+  function openMenu(current) {
+    var app = (CFG && CFG.app) || current || '';
+    var apps = appLinks(app).map(function (a) {
+      return '<a class="kidc-app" href="' + esc2(a.url) + '"' + (a.current ? ' aria-current="page"' : '') + '><span class="bar" style="background:' + a.color + '"></span><span><b>' + esc2(a.name) + '</b><small>' +
+        (a.current && CFG ? esc2('v' + CFG.version + (CFG.mode === 'demo' ? ' · โหมดสาธิต' : '')) : esc2(a.desc)) + '</small></span>' + (a.current ? '<span class="here">อยู่ที่นี่</span>' : '') + '</a>';
+    }).join('');
+    var m = sheet('เมนู', '<div style="display:grid;gap:10px"><h3 class="kidc-h">แอปในระบบ KPS</h3><nav class="kidc-list" aria-label="แอปในระบบ KPS">' + apps + '</nav>' +
+      '<h3 class="kidc-h">แจ้งปัญหา</h3><div class="kidc-list">' +
+      '<button type="button" class="kidc-item" id="kmSafe">🛡️ แจ้งปัญหาด้านนิรภัย <small style="color:var(--mute,#56708a)">ถึง นภบ.</small></button>' +
+      '<button type="button" class="kidc-item" id="kmIss">🛠️ แจ้งปัญหาการใช้งาน <small style="color:var(--mute,#56708a)">ถึง DEV</small></button></div></div>' +
+      (CFG ? '<p class="kidc-ver" id="kmVer">' + esc2(appName(app) + ' v' + CFG.version) + '</p>' : ''));
+    m.el.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[aria-current]'); if (a) { e.preventDefault(); m.close(); } });
+    m.q('#kmSafe').onclick = function () { m.close(); if (app === 'ID') location.hash = 'safety'; else go('ID', 'safety', app); };
+    m.q('#kmIss').onclick = function () { m.close(); if (CFG && CFG.issue) issueForm(); else go('ID', 'issue', app); };
+    var v = m.q('#kmVer'), n = 0, t = 0;
+    if (v) v.onclick = function () { n++; clearTimeout(t); t = setTimeout(function () { n = 0; }, 3000); if (n >= 5) { n = 0; m.close(); devEnter(); } };
+    var first = m.el.querySelector('.kidc-app:not([aria-current])'); if (first) first.focus();
   }
   function appName(a) { var x = APPS.filter(function (o) { return o.app === a; })[0]; return x ? x.name : a; }
   function issueForm() {
@@ -2692,7 +2703,7 @@ var KIDC = (function () {
       '<div class="kidc-f"><label for="kiC">หมวด</label><select id="kiC"><option>การแสดงผล / หน้าจอ</option><option>การบันทึก / ส่งข้อมูล</option><option>บัญชี / สิทธิ์</option><option>ความเร็ว / ค้าง</option><option>อื่น ๆ</option></select></div>' +
       '<div class="kidc-f"><label for="kiS">ความเร่งด่วน</label><select id="kiS"><option>ปกติ</option><option>สำคัญ</option><option>เร่งด่วน กระทบหน้างาน</option></select></div>' +
       '<div class="kidc-f"><label for="kiT">อาการที่พบ</label><textarea id="kiT" maxlength="2000" placeholder="ทำอะไรอยู่ เกิดอะไรขึ้น ข้อความที่เห็น"></textarea></div>' +
-      '<p class="kidc-hint">แนบชื่อแอป เวอร์ชัน หน้าที่เปิดอยู่ และขนาดจอให้อัตโนมัติ · ผู้พัฒนาเห็นที่แผงผู้พัฒนา</p><div class="kidc-err" id="kiE"></div>' +
+      '<p class="kidc-hint">แนบชื่อแอป เวอร์ชัน หน้าที่เปิดอยู่ และขนาดจอให้อัตโนมัติ · DEV เห็นที่แผง DEV</p><div class="kidc-err" id="kiE"></div>' +
       '<button type="submit" class="kidc-btn kidc-pri" id="kiGo">ส่งเรื่อง</button></form>');
     m.q('#kiF').onsubmit = function (e) {
       e.preventDefault();
@@ -2701,7 +2712,7 @@ var KIDC = (function () {
         meta: { ver: CFG.version, tab: (location.hash || '').slice(1) || (CFG.tab ? CFG.tab() : ''), ua: navigator.userAgent.slice(0, 150), screen: innerWidth + 'x' + innerHeight, mode: CFG.mode || '' } };
       Promise.resolve(CFG.issue(rec)).then(function (r) {
         if (!r || !r.ok) { b.disabled = false; m.q('#kiE').textContent = (r && r.error) || 'ส่งไม่สำเร็จ'; return; }
-        m.body('<p>ส่งเรื่องแล้ว ขอบคุณที่แจ้ง · ผู้พัฒนาจะตรวจสอบโดยเร็ว</p><button type="button" class="kidc-btn" id="kiOk">ปิด</button>');
+        m.body('<p>ส่งเรื่องแล้ว ขอบคุณที่แจ้ง · DEV จะตรวจสอบโดยเร็ว</p><button type="button" class="kidc-btn" id="kiOk">ปิด</button>');
         m.q('#kiOk').onclick = m.close;
       });
     };
@@ -2709,7 +2720,7 @@ var KIDC = (function () {
   function devEnter() {
     var u = CFG.user ? CFG.user() : null;
     if (u && u.isDev) return devPanel();
-    var m = sheet('เปลี่ยนเป็นโหมด DEV', '<p>แผงผู้พัฒนาเปิดได้เฉพาะบัญชี DEV ของ KPS-ID (เข้าได้ทางเดียวคือลงชื่อที่ KPS-MAIN)</p>' +
+    var m = sheet('เปลี่ยนเป็นโหมด DEV', '<p>แผง DEV เปิดได้เฉพาะบัญชี DEV ของ KPS-ID (เข้าได้ทางเดียวคือลงชื่อที่ KPS-MAIN)</p>' +
       '<p class="kidc-hint">' + (u ? 'บัญชีที่ลงชื่ออยู่ไม่ใช่ DEV — สลับบัญชีที่ KPS-MAIN' : 'ลงชื่อด้วยบัญชี DEV แล้วระบบพากลับมาที่แอปนี้') + '</p>' +
       '<div class="kidc-row"><button type="button" class="kidc-btn kidc-pri" id="kdGo">' + (u ? 'สลับบัญชีที่ KPS-MAIN' : 'ลงชื่อด้วยบัญชี DEV') + '</button></div>');
     m.q('#kdGo').onclick = function () { if (CFG.app === 'ID') { m.close(); location.hash = u ? 'account' : 'login'; } else if (u) go('ID', 'account', CFG.app); else go('ID', 'login', CFG.app); };
@@ -2718,7 +2729,7 @@ var KIDC = (function () {
   /** เวลาไทย (UTC+7) 'YYYY-MM-DD HH:MM' */
   function bkkTime(iso) { var t = Date.parse(String(iso || '')); return isNaN(t) ? '' : new Date(t + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' '); }
   function devPanel() {
-    var m = sheet('ระบบผู้พัฒนา · ' + appName(CFG.app), '<p class="kidc-hint">กำลังโหลด…</p>'), only = 'open';
+    var m = sheet('แผง DEV · ' + appName(CFG.app), '<p class="kidc-hint">กำลังโหลด…</p>'), only = 'open';
     function draw(r) {
       if (!r || !r.ok) { m.body('<p class="kidc-err">' + esc2((r && r.error) || 'โหลดไม่สำเร็จ') + '</p>'); return; }
       var list = (r.issues || []).filter(function (i) { return only === 'all' || i.status !== 'DONE'; });
@@ -2749,10 +2760,11 @@ var KIDC = (function () {
     goLogin: function (from) { go('ID', 'login', from); }, goRegister: function (from) { go('ID', 'register', from); }, goAccount: function (from) { go('ID', 'account', from); }, goAdmin: function () { go('ID', 'admin', ''); },
     returnUrl: returnUrl, takeReturn: takeReturn, peekReturn: peekReturn, demoServer: demoServer, demoReady: demoReady,
     appLinks: appLinks, appButtonHtml: appButtonHtml, appMenu: appMenu, setGuest: setGuest, isGuest: isGuest, goGuest: goGuest,
-    setup: setup, menuButtonHtml: menuButtonHtml, openMenu: openMenu, devEnter: devEnter, bkkTime: bkkTime
+    setup: setup, menuButtonHtml: menuButtonHtml, openMenu: openMenu, devEnter: devEnter, bkkTime: bkkTime, noteUser: noteUser, issueForm: function () { issueForm(); }
   };
 })();
-(function () { var m = document.getElementById('menuBtn'); if (m) m.insertAdjacentHTML('beforebegin', KIDC.appButtonHtml('DGR')); })();
+/* ปุ่มเมนูเดียวบนหัวแถบ (KPS-MAIN 2026-12-02): เมนูกลาง KIDC = แอปตามฐานะ · แจ้งปัญหา ด้านนิรภัย / การใช้งาน · เวอร์ชัน (DEV แตะ 5 ครั้ง) */
+(function () { var u = document.getElementById('userBtn'); if (u) u.insertAdjacentHTML('afterend', KIDC.appButtonHtml('DGR')); })();
 const DEV_KEY = () => (API.mode === 'demo' && S.idMode !== 'central' ? 'kpswcr_demo_device' : 'kpswcr_device_v2');
 function loadDevice() { try { return JSON.parse(LS.get(DEV_KEY()) || 'null'); } catch (e) { return null; } }
 function saveDevice(d) { S.device = d; LS.set(DEV_KEY(), JSON.stringify(d)); }
@@ -2839,10 +2851,12 @@ async function sync(full) {
     S.reports.sort(cmpId);
     objs.forEach(o => { if (o.id > S.sinceId) S.sinceId = o.id; });
     S.delSince = d.delSince; S.fullRev = d.fullRev; S.usersRev = d.usersRev; S.dataVer = d.dataVer || '';
+    if (d.idMode) S.idMode = d.idMode; /* ระบบบัญชี (central / local) มากับ getData — เปิดหน้าไม่ต้องรอ bootstrap */
+    /* ผู้ใช้ก่อนเขียนแคช: เปิดหน้าด้วยโทเค็นที่ยังไม่รู้ว่าเป็นใคร แคชต้องอยู่ใต้ชื่อคนนั้น ไม่ใช่ของผู้ไม่ลงชื่อ */
+    if (d.me) { S.user = d.me; S.perms = d.me.perms || S.perms;
+      if (S.device && S.device.kind === 'user') { const me = deviceMe(d.me); const now = loadDevice(); if ((JSON.stringify(me) !== JSON.stringify(S.device.me || null) || S.device.idMode !== S.idMode) && now && now.token === S.token) saveDevice(Object.assign({}, S.device, { me, idMode: S.idMode })); } }
     if (d.full || d.rows.length || (d.deleted && d.deleted.length)) saveReportCache();
     if (d.users) { setUsers(d.users); S.photoRevs = d.photoRevs || {}; S.badgeRetired = d.badgeRetired || {}; }
-    if (d.me) { S.user = d.me; S.perms = d.me.perms || S.perms;
-      if (S.device && S.device.kind === 'user') { const me = deviceMe(d.me); const now = loadDevice(); if (JSON.stringify(me) !== JSON.stringify(S.device.me || null) && now && now.token === S.token) saveDevice(Object.assign({}, S.device, { me })); } }
     if (d.config) S.cfg = W.mergeConfig(d.config);
     S.thr = d.thr || null; S.thrVer = d.thrVer || '';
     if (d.thrDays) S.thrDays = d.thrDays; else if (!S.thrVer) S.thrDays = null;
@@ -3216,7 +3230,7 @@ function confirmReport() {
       ${F.photo ? `<dt>รูปแนบ</dt><dd><img src="${esc(F.photo)}" alt="" style="max-height:80px;border-radius:8px"></dd>` : ''}
       ${sp.size === 'X' ? '<dt>ALERT</dt><dd><b style="color:#7e22ce">ระดับร้ายแรง — จะแจ้งเตือน ALERT ทันที (ยืนยันอีกขั้นถัดไป)</b></dd>' : ''}
       <dt>ผู้รายงาน</dt><dd>${isUser() ? nameHtml(S.user.id) : 'ไม่ระบุตัวตน'}</dd><dt>คะแนนที่เพิ่ม</dt><dd style="color:var(--bad);font-size:20px">+${fmt(score)}</dd></dl>
-      <div id="kidDown" class="box" role="alert" hidden><b>ระบบบัญชีกลาง KPS-ID ไม่ตอบ — รายงานยังไม่ถูกส่ง</b><p class="hint">กด ยืนยันส่ง เพื่อลองใหม่ หรือส่งใบเดิมแบบไม่ระบุตัวตน (ไม่มีชื่อ ไม่นับยอดรายงานของคุณ) ระบบไม่บันทึกซ้ำ</p><button class="btn" type="button" id="anonSend">ส่งแบบไม่ระบุตัวตน</button></div>`,
+      <div id="kidDown" class="box" role="alert" hidden><b>KPS-MAIN (บัญชี KPS-ID) ไม่ตอบ — รายงานยังไม่ถูกส่ง</b><p class="hint">กด ยืนยันส่ง เพื่อลองใหม่ หรือส่งใบเดิมแบบไม่ระบุตัวตน (ไม่มีชื่อ ไม่นับยอดรายงานของคุณ) ระบบไม่บันทึกซ้ำ</p><button class="btn" type="button" id="anonSend">ส่งแบบไม่ระบุตัวตน</button></div>`,
     foot: `<button class="btn" type="button" data-close>กลับไปแก้ไข</button><button class="btn pri" type="button" id="okSend">${ic('send')}ยืนยันส่ง</button>`
   });
   /* วันที่-เวลาที่พบ: ณ เวลานี้ (ใช้เวลาของระบบตอนส่ง) หรือย้อนหลังได้ไม่เกิน W.BACKDATE_DAYS วัน */
@@ -3646,9 +3660,9 @@ function startTutorial() {
 }
 function updateUserUi() {
   const u = S.user, logged = isUser();
-  $('#userBtnName').innerHTML = logged ? esc(W.shortName(u)) + badgeOf(u.id) : 'ไม่ระบุตัวตน';
+  $('#userBtnName').innerHTML = logged ? esc(W.shortName(u)) + badgeOf(u.id) : 'ไม่ได้เข้าสู่ระบบ';
   $('#userBtn').querySelector('use').setAttribute('href', logged ? '#i-user' : '#i-anon');
-  $('#reporterLine').innerHTML = 'ผู้รายงาน: ' + (logged ? `<b>${esc(W.shortName(u))}</b>${badgeOf(u.id)}` : '<b>ไม่ระบุตัวตน</b> · <a href="#" id="goReg">ลงชื่อใช้งานเพื่อรับสิทธิ์เพิ่ม</a>');
+  $('#reporterLine').innerHTML = 'ผู้รายงาน: ' + (logged ? `<b>${esc(W.shortName(u))}</b>${badgeOf(u.id)}` : '<b>ไม่ได้เข้าสู่ระบบ</b> · <a href="#" id="goReg">เข้าสู่ระบบเพื่อรับสิทธิ์เพิ่ม</a>');
   const g = $('#goReg'); if (g) g.onclick = e => { e.preventDefault(); showOnboarding(true); };
   $('#anonCard').classList.add('hide');
   $('#surveyBtn').classList.toggle('hide', !logged);
@@ -4033,7 +4047,7 @@ function renderTop() {
   if (!p) { $('#podium').innerHTML = '<p class="hint">กำลังโหลด…</p>'; $('#board').innerHTML = ''; renderLadder(); return; }
   $('#topPeriods').innerHTML = periods.map((x, i) => `<button type="button" class="chip" data-pi="${i}" aria-pressed="${i === TOP.idx}">${esc(x.label)}</button>`).join('');
   const list = W.leaderboard(S.reports, p.from, p.to);
-  $('#topSub').textContent = `${W.thDate(p.from)} – ${W.thDate(p.to)} · จัดอันดับตามจำนวนครั้งที่รายงาน (ไม่นับโหมดไม่ระบุตัวตน) · จำนวนเท่ากัน = อันดับร่วม (แสดงสูงสุด 6 คน เรียงคนที่ถึงจำนวนนั้นก่อน)`;
+  $('#topSub').textContent = `${W.thDate(p.from)} – ${W.thDate(p.to)} · จัดอันดับตามจำนวนครั้งที่รายงาน (ไม่นับรายงานแบบไม่ระบุตัวตน) · จำนวนเท่ากัน = อันดับร่วม (แสดงสูงสุด 6 คน เรียงคนที่ถึงจำนวนนั้นก่อน)`;
   const podium = list.filter(x => x.rank <= 3).slice(0, 6), rest = list.filter(x => x.rank > 3).slice(0, 12);
   $('#podium').innerHTML = podium.length ? podium.map(x => podCard(x, x.rank === 1)).join('') : '<p class="hint">ยังไม่มีรายงานจากผู้ใช้ที่ลงทะเบียนในรอบนี้</p>';
   $('#board').innerHTML = rest.map(x => boardRow(x)).join('');
@@ -4139,8 +4153,8 @@ function downloadText(name, text) {
 function deleteReports(ids) {
   if (!ids.length) return;
   if (!S.perms.del) return toast('ลบข้อมูลได้เฉพาะ ' + rightsTh(), 'bad');
-  askPasscode('ยืนยันการลบข้อมูล', `ลบ <b>${ids.length}</b> รายการ · ผู้พัฒนากู้คืนได้ภายใน 30 วัน`,
-    `<p class="hint">ใช้รหัสขอลบข้อมูลที่ได้รับจากผู้พัฒนา</p><label class="f" for="delReason">เหตุผล (ไม่บังคับ)</label><input class="in" id="delReason" data-extra="reason" maxlength="200" placeholder="เช่น รายงานซ้ำ">`,
+  askPasscode('ยืนยันการลบข้อมูล', `ลบ <b>${ids.length}</b> รายการ · DEV กู้คืนได้ภายใน 30 วัน`,
+    `<p class="hint">ใช้รหัสขอลบข้อมูลที่ได้รับจาก DEV</p><label class="f" for="delReason">เหตุผล (ไม่บังคับ)</label><input class="in" id="delReason" data-extra="reason" maxlength="200" placeholder="เช่น รายงานซ้ำ">`,
     async ({ pass, extra }) => {
       const r = await api('deleteReports', { passHash: await pbkdf2Hex(pass, SALT.del), ids, reason: extra.reason, deviceId: deviceId(), token: S.token });
       if (!r.ok) return r.error;
@@ -4214,13 +4228,13 @@ function renderAll() { renderStatus(); renderToday(); renderFeed(); updateScore(
 function showOnboarding(fromAnon) {
   if (S.idMode === 'central') {
     const k = modal({ title: 'เข้าสู่ระบบ KPS-DGR', dismiss: !!fromAnon,
-      body: `<div class="loginf"><p class="hint">ใช้บัญชีกลาง KPS-ID — USER และรหัสผ่านเดิมของ DGR ใช้ได้เลย · บัญชีเดียวใช้ได้ทั้ง DGR และ HZR</p>
+      body: `<div class="loginf"><p class="hint">ใช้บัญชี KPS-ID — USER และรหัสผ่านเดิมของ DGR ใช้ได้เลย · บัญชีเดียวใช้ได้ทุกแอป KPS</p>
         <button class="btn pri big" type="button" id="kidGo">${ic('user')}เข้าสู่ระบบด้วย KPS-ID</button>
-        <div class="loginlinks"><button type="button" class="linkbtn" id="kidReg">สมัครใช้งานที่ KPS-MAIN</button>${fromAnon ? '' : '<button type="button" class="linkbtn" id="toAnon">โหมดไม่ระบุตัวตน</button>'}</div></div>` });
+        <div class="loginlinks"><button type="button" class="linkbtn" id="kidReg">สมัครใช้งานที่ KPS-MAIN</button>${fromAnon ? '' : '<button type="button" class="linkbtn" id="toAnon">ใช้งานแบบไม่ระบุตัวตน</button>'}</div></div>` });
     k.q('#kidGo').onclick = () => KIDC.goLogin('DGR');
     k.q('#kidReg').onclick = () => KIDC.goRegister('DGR');
     const a0 = k.q('#toAnon');
-    if (a0) a0.onclick = () => { k.close(); saveDevice({ id: deviceId(), kind: 'anon' }); S.user = null; S.token = ''; S.sinceId = ''; updateUserUi(); sync(true); toast('ใช้งานแบบไม่ระบุตัวตน · เข้าสู่ระบบได้ภายหลังที่ปุ่มชื่อผู้ใช้มุมขวาบน', 'ok'); };
+    if (a0) a0.onclick = () => { k.close(); saveDevice({ id: deviceId(), kind: 'anon' }); S.user = null; S.token = ''; S.sinceId = ''; updateUserUi(); sync(true); toast('ใช้งานแบบไม่ระบุตัวตน · เข้าสู่ระบบได้ภายหลังที่ปุ่มบัญชีมุมขวาบน', 'ok'); };
     return;
   }
   /* หน้าเข้าสู่ระบบ: ชื่อผู้ใช้ (USER) + รหัสผ่าน · ลิงก์เล็ก "สมัครใช้งาน" (ซ้าย) / "โหมดไม่ระบุตัวตน" (ขวา) */
@@ -4233,13 +4247,13 @@ function showOnboarding(fromAnon) {
       <input class="in" id="uPass" name="password" type="password" autocomplete="current-password">
       <div class="err" id="uErr"></div>
       <button class="btn pri big" type="submit" id="uGo">${ic('user')}เข้าสู่ระบบ</button>
-      <div class="loginlinks"><button type="button" class="linkbtn" id="toReg">สมัครใช้งาน</button>${fromAnon ? '' : '<button type="button" class="linkbtn" id="toAnon">โหมดไม่ระบุตัวตน</button>'}</div>
+      <div class="loginlinks"><button type="button" class="linkbtn" id="toReg">สมัครใช้งาน</button>${fromAnon ? '' : '<button type="button" class="linkbtn" id="toAnon">ใช้งานแบบไม่ระบุตัวตน</button>'}</div>
     </form>`
   });
   setTimeout(() => { try { m.q('#uName').focus(); } catch (e) { } }, 60);
   m.q('#toReg').onclick = () => { m.close(); showRegister(!fromAnon); };
   const an = m.q('#toAnon');
-  if (an) an.onclick = () => { m.close(); saveDevice({ id: deviceId(), kind: 'anon' }); S.user = null; S.token = ''; S.sinceId = ''; updateUserUi(); sync(true); toast('ใช้งานแบบไม่ระบุตัวตน · เข้าสู่ระบบ / สมัครได้ภายหลังที่ปุ่มชื่อผู้ใช้มุมขวาบน', 'ok'); };
+  if (an) an.onclick = () => { m.close(); saveDevice({ id: deviceId(), kind: 'anon' }); S.user = null; S.token = ''; S.sinceId = ''; updateUserUi(); sync(true); toast('ใช้งานแบบไม่ระบุตัวตน · เข้าสู่ระบบ / สมัครได้ภายหลังที่ปุ่มบัญชีมุมขวาบน', 'ok'); };
   const goLogin = async e => {
     if (e) e.preventDefault();
     const err = m.q('#uErr'); err.textContent = '';
@@ -4430,7 +4444,7 @@ function showRegister(required) {
       <div class="f2"><div><label class="f" for="rg-user">ชื่อในระบบ (Username)</label><input class="in" id="rg-user" maxlength="30" autocomplete="username" autocapitalize="off" placeholder="a-z 0-9 _ . -"><div class="err" id="rg-uerr"></div></div><div></div>
       <div><label class="f" for="rg-pw">รหัสผ่าน (อย่างน้อย 8 ตัว)</label><input class="in" id="rg-pw" type="password" autocomplete="new-password"></div>
       <div><label class="f" for="rg-pw2">ยืนยันรหัสผ่าน</label><input class="in" id="rg-pw2" type="password" autocomplete="new-password"><div class="err" id="rg-perr"></div></div></div>
-      <p class="hint" style="margin-top:12px">ฐานะ ATC ได้สิทธิ์ลด / แก้ ALERT และลบข้อมูล หลังผู้พัฒนายืนยันฐานะแล้ว</p>
+      <p class="hint" style="margin-top:12px">ฐานะ ATC ได้สิทธิ์ลด / แก้ ALERT และลบข้อมูล หลัง DEV ยืนยันฐานะแล้ว</p>
       <div class="err" id="rg-err" style="margin-top:8px"></div>`,
     foot: `<button class="btn" type="button" id="rgBack">ย้อนกลับ</button><button class="btn pri" type="button" id="rgGo">${ic('check')}ลงทะเบียน</button>`
   });
@@ -4493,13 +4507,6 @@ function forceRelogin() {
   saveDevice({ id: deviceId(), kind: '' }); updateUserUi(); dataChanged();
   toast('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'bad'); showOnboarding(false);
 }
-/** เปิดหน้าครั้งแรกของเครื่อง: ล้างการลงชื่อเฉพาะเมื่อเซสชันหมดจริง (AUTH) · เน็ตหรือ KPS-ID ล่ม = เก็บไว้ โพลถัดไปลองเอง */
-async function resumeDevice() {
-  const r = await api('resume', { token: S.device.token });
-  if (r.ok) { S.user = r.user; S.token = S.device.token; S.perms = r.user.perms || S.perms; }
-  else if (r.code === 'AUTH') forceRelogin();
-  else { S.token = S.device.token; setSyncUi('err', r.error); }
-}
 
 function showSettings() {
   const u = S.user;
@@ -4507,28 +4514,31 @@ function showSettings() {
     ${API.mode !== 'gas' ? `<label class="f" for="stUrl">Google Apps Script Web App URL</label><input class="in" id="stUrl" value="${esc(API.url)}" placeholder="https:\/\/script.google.com/macros/s/…/exec">
     <div class="row" style="margin-top:8px"><button class="btn sm pri" type="button" id="stUrlSave">บันทึกและเชื่อมต่อ</button>${API.url ? '<button class="btn sm" type="button" id="stUrlClear">กลับไปโหมดสาธิต</button>' : ''}${API.mode === 'demo' ? '<button class="btn sm dng" type="button" id="stDemoReset">รีเซ็ตข้อมูลสาธิต</button>' : ''}</div>
     <p class="hint">แนะนำให้เปิดใช้งานผ่าน URL ของเว็บแอปโดยตรง (ระบบจะเชื่อมต่อ Google Sheet อัตโนมัติ)</p>` : ''}</div>`;
+  /* บัญชีเดิม (local): ทางเข้าบัญชี DEV ของ DGR (ซ่อน) = แตะเลขเวอร์ชัน 5 ครั้ง · บัญชี KPS-ID ใช้เวอร์ชันในเมนูกลาง (KIDC) แทน */
+  const ver = S.idMode === 'central' ? '' : `<p class="hint verline" id="verTap">KPS-DGR v${W.VERSION} · schema ${W.SCHEMA}</p>`;
   if (!isUser()) {
-    const m = modal({ title: 'บัญชีผู้ใช้', body: `<p>ขณะนี้ใช้งานแบบ <b>ไม่ระบุตัวตน</b> — รายงาน ดู Report Log 30 วันล่าสุด (ไม่เห็นชื่อ) และข้อมูลสิ่งอันตรายได้ · <b>ลงชื่อใช้งานเพื่อรับสิทธิ์เพิ่ม</b>: แดชบอร์ด เห็นชื่อใน Report Log สะสม Badge และติดอันดับ Top Reporter</p>
-      <div class="row" style="margin-bottom:14px"><button class="btn pri" type="button" id="toReg">ลงทะเบียน / เข้าสู่ระบบ</button></div>${conn}` });
+    const m = modal({ title: 'บัญชีของฉัน', body: `<p>ขณะนี้<b>ไม่ได้เข้าสู่ระบบ</b> (ใช้งานแบบไม่ระบุตัวตน) — รายงาน ดู Report Log 30 วันล่าสุด (ไม่เห็นชื่อ) และข้อมูลสิ่งอันตรายได้ · <b>เข้าสู่ระบบเพื่อรับสิทธิ์เพิ่ม</b>: Dashboard เห็นชื่อใน Report Log สะสม Badge และติดอันดับ Top Reporter</p>
+      <div class="row" style="margin-bottom:14px"><button class="btn pri" type="button" id="toReg">เข้าสู่ระบบ / สมัครใช้งาน</button></div>${conn}${ver}` });
     m.q('#toReg').onclick = () => { m.close(); showOnboarding(true); };
     bindConn(m); return;
   }
   if (S.idMode === 'central') {
     const pend = (u.role === 'ATC' || u.role === 'IP') && !u.perms.verified;
-    const k = modal({ title: 'บัญชีผู้ใช้', body: `<p><b>${esc(W.fullName(u))}</b> · ${esc(u.role === 'OTHER' ? (u.roleOther || 'Other') : u.role)}${pend ? ' · <span class="hint">รอผู้ดูแลยืนยันฐานะ</span>' : ''}</p>
-      <p class="hint">บัญชีนี้อยู่ที่ระบบบัญชีกลาง KPS-ID · แก้โปรไฟล์ เบอร์ รูป หรือรหัสผ่านที่ KPS-MAIN ครั้งเดียว มีผลทั้ง DGR และ HZR</p>
-      <div class="row" style="margin:12px 0"><button class="btn pri" type="button" id="kidAcc">จัดการบัญชีที่ KPS-MAIN</button><button class="btn" type="button" id="spBadge">เลือก Badge</button></div>${conn}
+    const k = modal({ title: 'บัญชีของฉัน', body: `<p><b>${esc(W.fullName(u))}</b> · ${esc(u.role === 'OTHER' ? (u.roleOther || 'Other') : u.role)}${pend ? ' · <span class="hint">รอผู้ดูแลยืนยันฐานะ</span>' : ''}</p>
+      <p class="hint">บัญชีนี้เป็นบัญชี KPS-ID · แก้โปรไฟล์ เบอร์ รูป หรือรหัสผ่านที่ KPS-MAIN ครั้งเดียว มีผลทุกแอป KPS</p>
+      <div class="row" style="margin:12px 0"><button class="btn pri" type="button" id="kidAcc">จัดการบัญชีที่ KPS-MAIN</button><button class="btn" type="button" id="spBadge">เลือก Badge</button>${S.user.isDev ? '<button class="btn" type="button" id="devDgr">' + ic('lock') + 'ระบบ DEV ของ DGR</button>' : ''}</div>${conn}
       <div class="row" style="margin-top:14px"><button class="btn dng" type="button" id="lgOut">ออกจากระบบ (ทุกแอปบนเครื่องนี้)</button></div>` });
     k.q('#kidAcc').onclick = () => KIDC.goAccount('DGR');
     k.q('#spBadge').onclick = () => { k.close(); showBadgePicker(); };
+    const dd = k.q('#devDgr'); if (dd) dd.onclick = () => { k.close(); showDev(); }; /* ค่าสถิติ · รหัส ATC / ลบ · อัปเดตเวอร์ชัน · กู้คืน · ALERT · รูป · บันทึกระบบ */
     k.q('#lgOut').onclick = () => signOut(k);
     bindConn(k); return;
   }
   const pending = (u.role === 'ATC' || u.role === 'IP') && !u.perms.verified;
   const m = modal({
-    title: 'ตั้งค่า USER และรหัสผ่าน', wide: true,
+    title: 'บัญชีของฉัน', wide: true,
     body: `<div class="mtabs" role="tablist"><button type="button" data-t="p" aria-selected="true">โปรไฟล์</button><button type="button" data-t="w" aria-selected="false">รหัสผ่าน</button><button type="button" data-t="n" aria-selected="false">Username</button><button type="button" data-t="d" aria-selected="false">อุปกรณ์</button></div>
-      <div data-p="p">${pending ? '<p class="box" style="border-color:#f59e0b">ฐานะ ' + esc(W.ROLES[u.role]) + ' รอผู้พัฒนายืนยัน' + (u.role === 'ATC' ? ' — เมื่อยืนยันแล้วจะใช้สิทธิ์ยกเลิก ALERT และลบข้อมูลได้' : '') + '</p>' : ''}
+      <div data-p="p">${pending ? '<p class="box" style="border-color:#f59e0b">ฐานะ ' + esc(W.ROLES[u.role]) + ' รอ DEV ยืนยัน' + (u.role === 'ATC' ? ' — เมื่อยืนยันแล้วจะใช้สิทธิ์ยกเลิก ALERT และลบข้อมูลได้' : '') + '</p>' : ''}
         <h3>รูปโปรไฟล์</h3>${photoPicker(PHOTOS[u.id] && PHOTOS[u.id].data)}
         <h3 style="margin-top:16px">Badge ที่แสดงหลังชื่อ</h3><div class="row">${badgeOf(u.id) || '<span class="hint">ยังไม่มี Badge</span>'}<button class="btn sm" type="button" id="spBadge">เลือก Badge</button></div><h3 style="margin-top:16px">ข้อมูลผู้ใช้</h3>${profileFields(u)}<div class="err" id="spErr"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" type="button" id="spSave">บันทึกโปรไฟล์</button></div></div>
       <div data-p="w" class="hide"><label class="f" for="cpOld">รหัสผ่านปัจจุบัน</label><input class="in" id="cpOld" type="password" autocomplete="current-password">
@@ -4537,7 +4547,7 @@ function showSettings() {
       <div data-p="n" class="hide"><p class="hint">ชื่อในระบบ (Username) ปัจจุบัน: <b>${esc(u.username)}</b></p><label class="f" for="cnNew">ชื่อในระบบ (Username) ใหม่</label><input class="in" id="cnNew" autocapitalize="off" maxlength="30">
         <label class="f" for="cnPw">รหัสผ่านปัจจุบัน</label><input class="in" id="cnPw" type="password" autocomplete="current-password"><div class="err" id="cnErr"></div>
         <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" type="button" id="cnGo">เปลี่ยน Username</button></div></div>
-      <div data-p="d" class="hide">${conn}<div class="row" style="margin-top:14px"><button class="btn dng" type="button" id="lgOut">ออกจากระบบบนเครื่องนี้</button></div></div>`
+      <div data-p="d" class="hide">${conn}<div class="row" style="margin-top:14px"><button class="btn dng" type="button" id="lgOut">ออกจากระบบบนเครื่องนี้</button></div>${ver}</div>`
   });
   m.q('.mtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; m.qa('.mtabs [data-t]').forEach(x => x.setAttribute('aria-selected', String(x === b))); m.qa('[data-p]').forEach(p => p.classList.toggle('hide', p.dataset.p !== b.dataset.t)); };
   bindPhotoPicker(m, async d => {
@@ -4553,7 +4563,7 @@ function showSettings() {
     const r = await api('updateProfile', { token: S.token, profile: v.profile }); busy(b, false);
     if (!r.ok) { pf.showErrors(r.fields); m.q('#spErr').textContent = r.error; return; }
     S.user = r.user; S.perms = r.user.perms; S.users[r.user.id] = Object.assign(S.users[r.user.id] || {}, r.user); updateUserUi(); renderAll();
-    toast(r.user.perms.verified || !['ATC', 'IP'].includes(r.user.role) ? 'บันทึกโปรไฟล์แล้ว' : 'บันทึกแล้ว — ฐานะใหม่รอผู้พัฒนายืนยัน', 'ok');
+    toast(r.user.perms.verified || !['ATC', 'IP'].includes(r.user.role) ? 'บันทึกโปรไฟล์แล้ว' : 'บันทึกแล้ว — ฐานะใหม่รอ DEV ยืนยัน', 'ok');
   };
   m.q('#cpGo').onclick = async () => {
     const o = m.q('#cpOld').value, n = m.q('#cpNew').value, n2 = m.q('#cpNew2').value, e = m.q('#cpErr');
@@ -4578,6 +4588,8 @@ function showSettings() {
 }
 
 function bindConn(m) {
+  /* บัญชีเดิม (local): แตะเลขเวอร์ชัน 5 ครั้งภายใน 3 วินาที → ระบบ DEV ของ DGR (เข้าด้วยบัญชี DEV ของ DGR) */
+  const v = m.q('#verTap'); if (v) { let n = 0, t; v.onclick = () => { n++; clearTimeout(t); t = setTimeout(() => { n = 0; }, 3000); if (n >= 5) { m.close(); showDev(); } }; }
   const s = m.q('#stUrlSave'); if (s) s.onclick = () => {
     const u = m.q('#stUrl').value.trim();
     if (!/^https:\/\/script\.google(usercontent)?\.com[/]/.test(u)) return toast('URL ต้องเป็นเว็บแอปของ Google Apps Script', 'bad');
@@ -4587,37 +4599,58 @@ function bindConn(m) {
   
 }
 
-/* ========================= เมนู / แจ้งปัญหา / ATC ========================= */
-function showMenu() {
-  const m = modal({ title: 'เมนู', body: `<div class="choice">
-    <button type="button" data-mn="acct"><span class="ic">${ic('gear')}</span><span><b>ตั้งค่าโปรไฟล์</b><small>โปรไฟล์ · รหัสผ่าน · Username · อุปกรณ์ · การเชื่อมต่อ</small></span></button>
-    <button type="button" data-mn="issue"><span class="ic">${ic('bug')}</span><span><b>แจ้งปัญหาการใช้งาน</b><small>ส่งเรื่องถึงผู้พัฒนา</small></span></button></div>
-    <p class="hint verline" id="verTap">KPS-DGR v${W.VERSION} · schema ${W.SCHEMA}</p>` });
-  m.el.onclick = e => { const b = e.target.closest('[data-mn]'); if (!b) return; m.close(); ({ issue: showIssue, acct: showSettings })[b.dataset.mn](); };
-  /* ทางเข้าโหมดผู้พัฒนา (ซ่อน): แตะเลขเวอร์ชัน 5 ครั้งภายใน 3 วินาที */
-  let n = 0, t; m.q('#verTap').onclick = () => { n++; clearTimeout(t); t = setTimeout(() => { n = 0; }, 3000); if (n >= 5) { m.close(); showDev(); } };
-}
+/* ========================= เมนูกลาง (KIDC) / แจ้งปัญหา ========================= */
 function snapshot() { return JSON.stringify({ v: W.VERSION, mode: API.mode, view: S.view, reports: S.reports.length, user: S.user ? S.user.id : 'anon', ua: navigator.userAgent.slice(0, 120), at: new Date().toISOString(), screen: innerWidth + 'x' + innerHeight }); }
 
-function showIssue() {
-  const m = modal({ title: 'แจ้งปัญหาการใช้งานเว็บ', body: `<div class="f2"><div><label class="f" for="isCat">หมวดหมู่</label><select class="in" id="isCat">
-      <option>การแสดงผลกราฟ / ตัวเลข</option><option>การบันทึกรายงาน</option><option>รหัสผ่าน / สิทธิ์ ATC หรือการลบ</option><option>ปุ่ม / การใช้งานหน้าจอ</option><option>บัญชีผู้ใช้ / Top Reporter / Badge</option><option>อื่น ๆ</option></select></div>
-      <div><label class="f" for="isSev">ความเร่งด่วน</label><select class="in" id="isSev"><option>ปกติ</option><option>สำคัญ</option><option>เร่งด่วนกระทบหน้างาน</option></select></div></div>
-      <label class="f" for="isDesc">รายละเอียด</label><textarea class="in" id="isDesc" rows="4" placeholder="อาการที่พบ ขั้นตอนก่อนเกิดปัญหา ข้อความแจ้งเตือน"></textarea>
-      <label class="chk"><input type="checkbox" id="isSnap" checked> แนบข้อมูลสถานะระบบ (เวอร์ชัน, หน้าจอ, เบราว์เซอร์)</label><div class="err" id="isErr"></div>`,
-    foot: `<button class="btn" type="button" data-close>ยกเลิก</button><button class="btn pri" type="button" id="isGo">${ic('send')}ส่งเรื่อง</button>` });
-  m.q('#isGo').onclick = async () => {
-    const b = m.q('#isGo'); busy(b, true);
-    try {
-      const r = await api('reportIssue', { token: S.token, deviceId: deviceId(), pow: await solvePow(), category: m.q('#isCat').value, severity: m.q('#isSev').value, description: m.q('#isDesc').value, snapshot: m.q('#isSnap').checked ? snapshot() : '' });
-      busy(b, false);
-      if (!r.ok) return void (m.q('#isErr').textContent = r.error);
-      m.close(); toast('ส่งเรื่องถึงผู้พัฒนาแล้ว ขอบคุณครับ', 'ok');
-    } catch (e) { busy(b, false); m.q('#isErr').textContent = e.message; }
-  };
+/* แจ้งปัญหาการใช้งาน: ฟอร์มของเมนูกลาง KIDC ส่งมาที่ reportIssue ของ DGR (เก็บแท็บ Issues · บัญชี KPS-ID ส่งสำเนาไป KPS-MAIN ด้วย)
+ * แผง DEV ของ KIDC แสดงเรื่องของ DGR: สถานะ DGR 4 ค่า ↔ KIDC 3 ค่า (เร่งด่วน = ยังเปิดอยู่ · รับเรื่อง = อ่านแล้ว · แก้ไขแล้ว = แก้แล้ว) */
+const ISS_KID = { UNREAD: 'UNREAD', URGENT: 'UNREAD', ACCEPTED: 'READ', FIXED: 'DONE' }, ISS_DGR = { UNREAD: 'UNREAD', READ: 'ACCEPTED', DONE: 'FIXED' };
+function kidIssues(list) {
+  return (list || []).map(i => {
+    let sn = {}; try { sn = JSON.parse(i.snapshot || '{}') || {}; } catch (e) { sn = {}; }
+    return { id: i.id, status: ISS_KID[i.status] || 'UNREAD', sev: i.severity || '', cat: i.category || '', text: i.description || '', at: i.createdAt || '', byName: i.reporterName || '',
+      meta: { ver: sn.v, tab: sn.view, screen: sn.screen, ua: sn.ua, mode: sn.mode } };
+  });
 }
-
-
+/** โทเค็น DEV ของ DGR สำหรับแผง DEV ของ KIDC: บัญชี KPS-ID ขอด้วย devLoginKid (ถาม KPS-ID สด) · บัญชีเดิมต้องเข้าระบบ DEV ของ DGR ก่อน */
+async function devTok(again) {
+  if (DEV.token && !again) return { ok: true };
+  if (S.idMode !== 'central') return { ok: false, error: 'บัญชีเดิมของ DGR: เข้าระบบ DEV ที่ บัญชีของฉัน (แตะเลขเวอร์ชัน 5 ครั้ง)' };
+  const l = await api('devLoginKid', { token: S.token }); if (!l.ok) return l;
+  DEV.token = l.devToken; return { ok: true };
+}
+async function devCall(action, body) {
+  for (let k = 0; k < 2; k++) {
+    const t = await devTok(k > 0); if (!t.ok) return t;
+    const r = await api(action, Object.assign({ devToken: DEV.token }, body || {}));
+    if (r.ok || r.code !== 'DEVAUTH') return r;
+    DEV.token = '';
+  }
+  return { ok: false, error: 'กรุณายืนยันตัวตน DEV ใหม่' };
+}
+/** แจ้งปัญหาการใช้งานจากเมนูกลาง → reportIssue ของ DGR · คืน { ok } / { ok: false, error } ให้ KIDC แสดง */
+async function kidIssue(rec) {
+  try {
+    const r = await api('reportIssue', { token: S.token, deviceId: deviceId(), pow: await solvePow(), category: rec.cat, severity: rec.sev, description: rec.text, snapshot: snapshot() });
+    return r.ok ? { ok: true } : { ok: false, error: r.error };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+/** ข้อมูลแผง DEV ของ KIDC: เรื่องแจ้งปัญหาของ DGR + ภาพรวมสั้น · ระบบ DEV ทั้งหมดของ DGR อยู่ที่ บัญชีของฉัน */
+async function kidDevData() {
+  const r = await devCall('devOverview'); if (!r.ok) return r;
+  return { ok: true, issues: kidIssues(r.issues), info: { 'ฐานข้อมูล': 'schema ' + r.schema + ' · ' + API.mode, 'รายงาน': fmt(S.reports.length), 'ALERT ค้าง': String((r.alerts || []).length), 'รูปรอวิเคราะห์': String(r.photoCount || 0),
+    'ระบบ DEV ของ DGR': S.idMode === 'central' ? 'บัญชีของฉัน → ระบบ DEV ของ DGR (ค่าสถิติ รหัส เวอร์ชัน กู้คืน)' : 'บัญชีของฉัน → แตะเลขเวอร์ชัน 5 ครั้ง' } };
+}
+function kidSetup() {
+  KIDC.setup({
+    app: 'DGR', version: W.VERSION, mode: API.mode,
+    user: () => (isUser() ? S.user : null), /* role · isDev · appRoles / appRole (บัญชี KPS-ID) → แอปตามฐานะในเมนู และแผง DEV */
+    tab: () => S.view,
+    issue: kidIssue,
+    devData: kidDevData,
+    issueSet: (id, st) => devCall('devSetIssue', { id, status: ISS_DGR[st] || 'UNREAD' })
+  });
+}
 
 /* ========================= ระบบผู้พัฒนา ========================= */
 const DEV = { token: '', tab: 'cfg', data: null };
@@ -4626,9 +4659,9 @@ async function showDev() {
   const st = await api('devStatus');
   if (!st.ok) return toast(st.error, 'bad');
   if (!st.ready) {
-    const m = modal({ title: 'ตั้งค่าบัญชีผู้พัฒนาครั้งแรก', body: `<p class="sub">กรอก SETUP CODE ที่ได้จากการรันฟังก์ชัน <span class="mono">setup()</span> ในหน้า Apps Script (ดูใน "บันทึกการดำเนินการ") ใช้ได้ครั้งเดียว</p>
+    const m = modal({ title: 'ตั้งค่าบัญชี DEV ครั้งแรก', body: `<p class="sub">กรอก SETUP CODE ที่ได้จากการรันฟังก์ชัน <span class="mono">setup()</span> ในหน้า Apps Script (ดูใน "บันทึกการดำเนินการ") ใช้ได้ครั้งเดียว</p>
       <label class="f" for="diCode">SETUP CODE</label><input class="in mono" id="diCode" autocomplete="off" autocapitalize="characters">
-      <label class="f" for="diUser">ชื่อผู้ใช้ผู้พัฒนา</label><input class="in" id="diUser" autocapitalize="off" autocomplete="username">
+      <label class="f" for="diUser">ชื่อผู้ใช้ DEV</label><input class="in" id="diUser" autocapitalize="off" autocomplete="username">
       <div class="f2"><div><label class="f" for="diPw">รหัสผ่าน (≥ 10 ตัว)</label><input class="in" id="diPw" type="password" autocomplete="new-password"></div><div><label class="f" for="diPw2">ยืนยันรหัสผ่าน</label><input class="in" id="diPw2" type="password" autocomplete="new-password"></div></div><div class="err" id="diErr"></div>`,
       foot: `<button class="btn" type="button" data-close>ยกเลิก</button><button class="btn pri" type="button" id="diGo">ตั้งค่า</button>` });
     m.q('#diGo').onclick = async () => {
@@ -4639,7 +4672,7 @@ async function showDev() {
       const r = await api('devInit', { setupCode: m.q('#diCode').value, username: un, clientHash: h });
       if (!r.ok) { busy(b, false); e.textContent = r.error; return; }
       const l = await api('devLogin', { username: un, clientHash: h, deviceId: deviceId() }); busy(b, false);
-      m.close(); if (l.ok) { DEV.token = l.devToken; toast('ตั้งค่าบัญชีผู้พัฒนาแล้ว — กรุณาตั้งรหัส ATC และรหัสลบข้อมูล', 'ok'); DEV.tab = 'pass'; devPanel(); }
+      m.close(); if (l.ok) { DEV.token = l.devToken; toast('ตั้งค่าบัญชี DEV แล้ว — กรุณาตั้งรหัส ATC และรหัสลบข้อมูล', 'ok'); DEV.tab = 'pass'; devPanel(); }
     };
     return;
   }
@@ -4649,15 +4682,13 @@ async function showDev() {
       if (r0.ok) { DEV.token = r0.devToken; devPanel(); return; }
       toast(r0.error, 'bad'); return;
     }
-    const isDev = false, other = !!S.user;
-    const k = modal({ title: 'เปลี่ยนเป็นโหมด DEV', body: isDev
-      ? '<p>บัญชีนี้เป็น DEV แต่ยังไม่ได้เปิดโหมด DEV — เปิดที่ KPS-MAIN (ใส่รหัสผ่านอีกครั้ง ใช้ได้ 2 ชั่วโมง) แล้วกลับมาที่ DGR</p>'
-      : other ? '<p>บัญชีที่ลงชื่ออยู่ไม่ใช่ DEV — ออกจากระบบที่ KPS-MAIN แล้วลงชื่อด้วยบัญชี DEV</p>' : '<p>โหมดผู้พัฒนาใช้บัญชี DEV ของ KPS-ID — ลงชื่อแล้วระบบพากลับมาที่ DGR</p>',
-      foot: `<button class="btn" type="button" data-close>ยกเลิก</button><button class="btn pri" type="button" id="toDev">${ic('lock')}${isDev ? 'เปิดโหมด DEV ที่ KPS-MAIN' : other ? 'สลับบัญชีที่ KPS-MAIN' : 'ลงชื่อด้วยบัญชี DEV'}</button>` });
+    const other = !!S.user; /* ไม่ใช่ DEV (ปุ่มอยู่เฉพาะบัญชี DEV — ถึงตรงนี้ได้เมื่อสิทธิ์ DEV ถูกถอดระหว่างเปิดหน้า) */
+    const k = modal({ title: 'เปลี่ยนเป็นโหมด DEV', body: other ? '<p>บัญชีที่เข้าสู่ระบบอยู่ไม่ใช่ DEV — ออกจากระบบที่ KPS-MAIN แล้วเข้าสู่ระบบด้วยบัญชี DEV</p>' : '<p>ระบบ DEV ใช้บัญชี DEV ของ KPS-ID — เข้าสู่ระบบแล้วระบบพากลับมาที่ DGR</p>',
+      foot: `<button class="btn" type="button" data-close>ยกเลิก</button><button class="btn pri" type="button" id="toDev">${ic('lock')}${other ? 'สลับบัญชีที่ KPS-MAIN' : 'เข้าสู่ระบบด้วยบัญชี DEV'}</button>` });
     k.q('#toDev').onclick = () => (S.user ? KIDC.goAccount('DGR') : KIDC.goLogin('DGR'));
     return;
   }
-  const m = modal({ title: 'ระบบผู้พัฒนา', body: `<label class="f" for="dlUser">ชื่อผู้ใช้</label><input class="in" id="dlUser" autocapitalize="off" autocomplete="username">
+  const m = modal({ title: 'ระบบ DEV ของ DGR', body: `<label class="f" for="dlUser">ชื่อผู้ใช้</label><input class="in" id="dlUser" autocapitalize="off" autocomplete="username">
     <label class="f" for="dlPw">รหัสผ่าน</label><input class="in" id="dlPw" type="password" autocomplete="current-password"><div class="err" id="dlErr"></div>`,
     foot: `<button class="btn" type="button" data-close>ยกเลิก</button><button class="btn pri" type="button" id="dlGo">${ic('lock')}เข้าสู่ระบบ</button>` });
   const go = async () => {
@@ -4679,10 +4710,10 @@ async function devPanel() {
   const unread = d.issues.filter(i => i.status === 'UNREAD' || i.status === 'URGENT').length;
   const pendN = S.idMode === 'central' ? 0 : d.users.filter(u => (u.role === 'ATC' || u.role === 'IP') && !u.roleVerified).length;
   const tabs = [['cfg', 'ค่าสถิติ'], ['pass', 'รหัสผ่าน'], ['iss', 'แจ้งปัญหา' + (unread ? ` (${unread})` : '')], ...(API.mode === 'gas' ? [['rel', 'อัปเดตเวอร์ชัน']] : []), ['del', 'กู้คืนข้อมูล'], ['usr', 'ผู้ใช้' + (pendN ? ` (${pendN})` : '')], ['alr', 'ALERT' + (d.alerts && d.alerts.length ? ` (${d.alerts.length})` : '')], ['pho', 'รูปรอวิเคราะห์' + (d.photoCount ? ` (${d.photoCount})` : '')], ['aud', 'บันทึกระบบ']];
-  const m = modal({ title: 'ระบบผู้พัฒนา', wide: true,
+  const m = modal({ title: 'ระบบ DEV ของ DGR', wide: true,
     body: `<div class="mtabs">${tabs.map(t => `<button type="button" data-t="${t[0]}" aria-selected="${DEV.tab === t[0]}" class="${(t[0] === 'usr' && pendN) || (t[0] === 'iss' && unread) ? 'alert' : ''}">${t[1]}</button>`).join('')}</div><div id="devBody"></div>`,
-    foot: `<button class="btn" type="button" id="devOut">ออกจากสิทธิ์ผู้พัฒนา</button><button class="btn pri" type="button" data-close>ปิด</button>` });
-  m.q('#devOut').onclick = () => { DEV.token = ''; m.close(); toast('ออกจากสิทธิ์ผู้พัฒนาแล้ว'); };
+    foot: `<button class="btn" type="button" id="devOut">ออกจากสิทธิ์ DEV</button><button class="btn pri" type="button" data-close>ปิด</button>` });
+  m.q('#devOut').onclick = () => { DEV.token = ''; m.close(); toast('ออกจากสิทธิ์ DEV แล้ว'); };
   m.q('.mtabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; DEV.tab = b.dataset.t; m.qa('.mtabs [data-t]').forEach(x => x.setAttribute('aria-selected', String(x === b))); devTab(m); };
   devTab(m);
 }
@@ -4733,13 +4764,13 @@ function devTab(m) {
     };
   } else if (t === 'pass') {
     const pr = d.passReady, row = (sc, title, desc, user) => `<div class="box" style="margin-bottom:12px"><div class="row between"><b>${title}</b>${sc === 'dev' ? '' : `<span class="pill ${pr[sc] ? 'FIXED' : 'URGENT'}">${pr[sc] ? 'ตั้งแล้ว' : 'ยังไม่ตั้ง'}</span>`}</div><p class="hint">${desc}</p>
-      ${user ? `<label class="f" for="pw-${sc}-u">ชื่อผู้ใช้ผู้พัฒนา</label><input class="in" id="pw-${sc}-u" autocapitalize="off">
-        <label class="f" for="pw-${sc}-old">รหัสผ่านผู้พัฒนาปัจจุบัน</label><input class="in" type="password" id="pw-${sc}-old" autocomplete="current-password">` : ''}
+      ${user ? `<label class="f" for="pw-${sc}-u">ชื่อผู้ใช้ DEV</label><input class="in" id="pw-${sc}-u" autocapitalize="off">
+        <label class="f" for="pw-${sc}-old">รหัสผ่าน DEV ปัจจุบัน</label><input class="in" type="password" id="pw-${sc}-old" autocomplete="current-password">` : ''}
       <div class="f2"><div><label class="f" for="pw-${sc}-1">รหัสใหม่</label><input class="in" type="password" id="pw-${sc}-1" autocomplete="new-password"></div><div><label class="f" for="pw-${sc}-2">ยืนยันรหัสใหม่</label><input class="in" type="password" id="pw-${sc}-2" autocomplete="new-password"></div></div>
       <div class="err" id="pw-${sc}-e"></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn pri sm" type="button" data-setpw="${sc}">บันทึก</button></div></div>`;
     box.innerHTML = row('atc', 'รหัส ATC (ใช้ยกเลิก ALERT)', 'แจ้งให้ ' + rightsTh() + ' — ใช้ยืนยันการยกเลิก ALERT ที่แจ้งผิด', false) +
       row('del', 'รหัสขอลบข้อมูล (CSV / Google Sheet)', 'แจ้งให้ ' + rightsTh() + ' — ข้อมูลที่ลบเข้าถังกู้คืน และถูกลบถาวรอัตโนมัติใน ' + (d.retentionDays || 30) + ' วัน', false) +
-      row('dev', 'ชื่อและรหัสผ่านผู้พัฒนา', 'เปลี่ยนแล้วต้องเข้าสู่ระบบผู้พัฒนาใหม่ในครั้งถัดไป', true);
+      row('dev', 'ชื่อและรหัสผ่าน DEV', 'เปลี่ยนแล้วต้องเข้าสู่ระบบ DEV ใหม่ในครั้งถัดไป', true);
     box.onclick = async e => {
       const b = e.target.closest('[data-setpw]'); if (!b) return;
       const sc = b.dataset.setpw, p1 = box.querySelector(`#pw-${sc}-1`).value, p2 = box.querySelector(`#pw-${sc}-2`).value, er = box.querySelector(`#pw-${sc}-e`);
@@ -4748,7 +4779,7 @@ function devTab(m) {
       if (p1.length < min) return void (er.textContent = `รหัสอย่างน้อย ${min} ตัว`); if (p1 !== p2) return void (er.textContent = 'รหัสไม่ตรงกัน');
       const un = sc === 'dev' ? box.querySelector('#pw-dev-u').value.trim() : undefined;
       const old = sc === 'dev' ? box.querySelector('#pw-dev-old').value : '';
-      if (sc === 'dev' && !old) return void (er.textContent = 'กรอกรหัสผ่านผู้พัฒนาปัจจุบัน');
+      if (sc === 'dev' && !old) return void (er.textContent = 'กรอกรหัสผ่าน DEV ปัจจุบัน');
       busy(b, true);
       const r = await api('devSetPasscode', { devToken: DEV.token, scope: sc, username: un, clientHash: await pbkdf2Hex(p1, SALT[sc]), oldHash: old ? await pbkdf2Hex(old, SALT.dev) : undefined }); busy(b, false);
       if (!r.ok) return void (er.textContent = r.error);
@@ -4761,7 +4792,7 @@ function devTab(m) {
     box.innerHTML = list.length ? list.map(i => `<div class="box" style="margin-bottom:10px"><div class="row between"><span><span class="pill ${esc(i.status)}">${esc(W.ISSUE_STATUS[i.status] || i.status)}</span> <b>${esc(i.category)}</b> · ${esc(i.severity)}</span><span class="hint">${esc(String(i.createdAt).slice(0, 16).replace('T', ' '))}</span></div>
       <p style="margin:8px 0">${esc(i.description)}</p><p class="hint">ผู้แจ้ง: ${esc(i.reporterName || '-')}</p>
       ${i.snapshot ? `<details><summary class="hint">ข้อมูลระบบที่แนบ</summary><div class="mono">${esc(i.snapshot)}</div></details>` : ''}
-      <label class="f" for="dn-${i.id}">บันทึกผู้พัฒนา</label><textarea class="in" rows="2" id="dn-${i.id}">${esc(i.devNote)}</textarea>
+      <label class="f" for="dn-${i.id}">บันทึก DEV</label><textarea class="in" rows="2" id="dn-${i.id}">${esc(i.devNote)}</textarea>
       <div class="row" style="margin-top:8px">${Object.keys(W.ISSUE_STATUS).map(s => `<button class="btn sm ${i.status === s ? 'pri' : ''}" type="button" data-iss="${i.id}" data-st="${s}">${W.ISSUE_STATUS[s]}</button>`).join('')}
       ${i.status === 'FIXED' ? `<button class="btn sm" type="button" data-gorel>${ic('upload')}อัปโหลด HTML / patch</button>` : ''}
       <button class="btn sm dng" type="button" data-idel="${i.id}" style="margin-left:auto">${ic('trash')}ลบเรื่องนี้</button></div></div>`).join('') : '<p class="hint">ยังไม่มีเรื่องแจ้งปัญหา</p>';
@@ -4932,10 +4963,10 @@ function devTab(m) {
 }
 
 function bindUI() {
+  kidSetup(); /* เมนูกลางรู้แอป เวอร์ชัน และฐานะผู้ใช้ก่อนผู้ใช้กดเมนู */
   $('#tabs').onclick = e => { const t = e.target.closest('[data-view]'); if (t) go(t.dataset.view, true); };
   window.addEventListener('hashchange', () => go((location.hash || '').slice(1)));
   $('#userBtn').onclick = showSettings;
-  $('#menuBtn').onclick = showMenu;
   $('#relLink').onclick = e => { if (API.mode !== 'gas' || !S.appUrl) { e.preventDefault(); location.reload(); } };
   const seg = (id, attr, fn) => { $(id).onclick = e => { const b = e.target.closest('[data-' + attr + ']'); if (!b) return; pressed($(id), attr, b.dataset[attr]); fn(b.dataset[attr]); }; };
   seg('#riskSeg', 'm', v => { DASH.mode = v; renderRisk(); });
@@ -5021,7 +5052,7 @@ async function loadBootstrap() {
 }
 /** ข้อมูลผู้ใช้ที่จำไว้ในเครื่อง (ไม่มีเบอร์โทร / Line) — ใช้แสดงผลทันทีตอนเปิดแอป ก่อนเซิร์ฟเวอร์ตอบ */
 function deviceMe(u) {
-  const o = {}; ['id', 'gender', 'rank', 'firstName', 'lastName', 'navy', 'nickname', 'role', 'roleVerified', 'spClass', 'pitClass', 'roleOther', 'active', 'badgePick', 'perms', 'tutorial'].forEach(k => { if (u[k] !== undefined) o[k] = u[k]; });
+  const o = {}; ['id', 'gender', 'rank', 'firstName', 'lastName', 'navy', 'nickname', 'role', 'roleVerified', 'spClass', 'pitClass', 'roleOther', 'active', 'badgePick', 'perms', 'tutorial', 'isDev', 'appRole', 'appRoles'].forEach(k => { if (u[k] !== undefined) o[k] = u[k]; });
   return o;
 }
 async function init() {
@@ -5036,20 +5067,20 @@ async function init() {
   
   API.setReady();
   S.device = loadDevice();
-  /* เครื่องที่เคยใช้แล้ว: ข้ามการเรียก bootstrap / resume — getData ยืนยันเซสชัน และส่งค่าตั้ง + ข้อมูลผู้ใช้มาให้ในคำขอเดียว
-   * (ลดคำขอตอนเปิดแอปจาก 3 เหลือ 1 · โทเค็นหมดอายุ → getData ตอบ AUTH → ให้เข้าสู่ระบบใหม่ตามเดิม) */
-  const quickUser = S.device && S.device.kind === 'user' && S.device.token && S.device.me && S.device.me.id;
+  /* เครื่องที่มีโทเค็น (รวมเพิ่งลงชื่อ / เริ่มจำลองสิทธิ์ที่ KPS-MAIN): ข้าม bootstrap / resume — getData ยืนยันเซสชัน และส่งค่าตั้ง ระบบบัญชี + ข้อมูลผู้ใช้มาในคำขอเดียว
+   * (งานปรับ 2026-12-02 ข้อ 1: เดิมเครื่องที่ยังไม่มีข้อมูลผู้ใช้เรียก 3 คำสั่งต่อกัน · โทเค็นหมดอายุ → getData ตอบ AUTH → เข้าสู่ระบบใหม่ · เน็ต / KPS-ID ล่ม = เก็บโทเค็นไว้ โพลถัดไปลองเอง) */
+  const quickUser = S.device && S.device.kind === 'user' && S.device.token;
   const quickAnon = S.device && S.device.kind === 'anon';
-  if (quickUser) { S.token = S.device.token; S.user = S.device.me; S.perms = S.device.me.perms || S.perms; }
-  else if (!quickAnon) {
+  if (quickUser) {
+    S.token = S.device.token; if (S.device.idMode) S.idMode = S.device.idMode;
+    if (S.device.me && S.device.me.id) { S.user = S.device.me; S.perms = S.device.me.perms || S.perms; }
+  } else if (!quickAnon) { /* เครื่องที่ไม่เคยลงชื่อ: หน้าเข้าสู่ระบบต้องรู้ระบบบัญชีก่อน */
     const b = await loadBootstrap();
     if (!b.ok) { setSyncUi('err', b.error); $('#userBtnName').textContent = 'เชื่อมต่อไม่ได้'; return; }
-    if (S.device && S.device.kind === 'user' && S.device.token) {
-      await resumeDevice();
-    } else if (!S.device || !S.device.kind) { deviceId(); showOnboarding(false); }
+    if (!S.device || !S.device.kind) { deviceId(); showOnboarding(false); }
   }
   updateUserUi();
-  const cached = await loadReportCache(); /* มีข้อมูลในเครื่อง → แสดงทันที แล้วโหลดเฉพาะส่วนที่เปลี่ยน */
+  const cached = S.token && !S.user ? false : await loadReportCache(); /* มีข้อมูลในเครื่อง → แสดงทันที แล้วโหลดเฉพาะส่วนที่เปลี่ยน · ยังไม่รู้ว่าเป็นใคร = อ่านเต็ม ไม่แสดงแคชของผู้ไม่ลงชื่อ */
   if (cached) { S.loaded = true; dataChanged(); }
   go((location.hash || '').slice(1) || 'report');
   await sync(!cached);
@@ -5061,5 +5092,6 @@ init().catch(e => { console.error(e); window.__bootShow((e && e.message) || e); 
 }
 
 </script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.4';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
