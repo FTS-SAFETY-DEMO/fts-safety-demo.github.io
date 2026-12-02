@@ -1383,10 +1383,21 @@ function api(action, q) {
       .withFailureHandler(function (e) { res({ ok: false, error: String((e && e.message) || e), code: 'NET' }); }).api(JSON.stringify(req));
   });
   if (!KID_EXEC) return Promise.resolve({ ok: false, error: 'ยังไม่ได้ตั้งค่าที่อยู่ระบบ KPS-ID', code: 'NET' });
-  return fetch(KID_EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req) })
+  return remoteCall(req, 0);
+}
+var NET_MSG = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ (เน็ตช้าหรือหลังบ้านกำลังตื่น) กรุณากดลองใหม่';
+var RETRY_OK = { bootstrap: 1, challenge: 1, resume: 1, appResume: 1, whoIs: 1 };
+function remoteCall(req, n) {
+  var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, 70000) : 0;
+  return fetch(KID_EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req), signal: ac ? ac.signal : undefined })
     .then(function (r) { return r.text(); })
     .then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, error: BUSY_MSG, code: 'BUSY' }; } })
-    .catch(function (e) { return { ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: ' + e.message, code: 'NET' }; });
+    .catch(function () { return { ok: false, error: NET_MSG, code: 'NET' }; })
+    .then(function (r) {
+      clearTimeout(tm);
+      if (!r.ok && (r.code === 'NET' || r.code === 'BUSY') && n < 1 && RETRY_OK[req.action]) return new Promise(function (res) { setTimeout(res, 1500); }).then(function () { return remoteCall(req, n + 1); });
+      return r;
+    });
 }
 
 </script>
@@ -2165,6 +2176,6 @@ function boot() {
 boot();
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.6';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.7';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
