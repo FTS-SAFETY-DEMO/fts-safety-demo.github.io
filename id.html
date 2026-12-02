@@ -1269,7 +1269,10 @@ var KID = (function () {
       else if (q.token) { u = auth(q.token, false); if (u && u.sim) return; }
       if (!demoUserOk(u)) throw err(demoUsers() ? 'รุ่นทดลอง (Demo) ใช้ได้เฉพาะบัญชีที่ผู้พัฒนายืนยันแล้ว' : 'รุ่นทดลอง (Demo) เปิดเฉพาะผู้พัฒนา', act === 'resume' || act === 'appResume' ? 'AUTH' : 'DEMO'); /* AUTH = ทุกแอปล้างบัญชีอื่นที่ค้างในเครื่องแล้วไปหน้าลงชื่อ */
     }
-    function handle(req) {
+    var T0 = 0, LW = 0;
+    /* Demo เท่านั้น: ใส่เวลาที่หลังบ้านใช้ (_ms รวม · _lock รอคิวล็อก) ในคำตอบ เพื่อหาว่าช้าที่หลังบ้านหรือที่เครื่อง */
+    function handle(req) { T0 = Date.now(); LW = 0; var r = handle0(req); if (env.demo && env.demo()) { r._ms = Date.now() - T0; r._lock = LW; } return r; }
+    function handle0(req) {
       try {
         req = req || {};
         var act = String(req.action || ''), own = Object.prototype.hasOwnProperty;
@@ -1277,7 +1280,7 @@ var KID = (function () {
         if (typeof fn !== 'function') throw err('ไม่รู้จักคำสั่ง ' + cleanText(act, 40));
         if (env.demo && env.demo()) demoGate(act, req);
         if (req.token && !own.call(SIM_OK, act)) { var su = auth(req.token, false); if (su && su.sim) throw err('กำลังจำลองสิทธิ์ ทำรายการนี้ไม่ได้ เลิกจำลองก่อน', 'SIM'); }
-        var res = own.call(READ_ACTIONS, act) ? fn(req) : env.withLock(function () { return fn(req); });
+        var res = own.call(READ_ACTIONS, act) ? fn(req) : env.withLock(function () { LW = Date.now() - T0; return fn(req); });
         res = res || {}; res.ok = true; return res;
       } catch (e) {
         var msg = (e && e.message) || String(e), mine = !!(e && e.code) || /[฀-๿]/.test(msg);
@@ -2176,6 +2179,6 @@ function boot() {
 boot();
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.7';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.8';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
