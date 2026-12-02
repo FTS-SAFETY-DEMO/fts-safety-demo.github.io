@@ -1366,7 +1366,7 @@ function pageLogin() {
     (API.mode === 'demo' && typeof kidDemoBox === 'function' ? kidDemoBox() : '') +
     '<p class="hint">ผู้ใช้เดิมของ KPS-DGR ใช้ USER และรหัสผ่านเดิมได้เลย · <a href="#home">ดูแอปทั้งหมด (ไม่ต้องลงชื่อ)</a></p><p class="ver">KPS-MAIN v' + esc(KID.VERSION) + (API.mode === 'demo' ? ' · โหมดสาธิต' : '') + '</p></main>';
   $('#toReg').onclick = function () { go('register'); };
-  $('#toGuest').onclick = function () { var r = KIDC.takeReturn(); if (r) KIDC.goGuest(r); else { location.hash = 'home'; } };
+  $('#toGuest').onclick = function () { var r = KIDC.takeReturn(); if (r === 'HZR' || r === 'DGR') KIDC.goGuest(r); else { location.hash = 'home'; } };
   $('#lg').onsubmit = function (e) {
     e.preventDefault();
     var nm = $('#lgU').value.trim(), pw = $('#lgP').value, er = $('#lgE'), b = $('#lgGo');
@@ -1654,6 +1654,45 @@ function adminAct(x, act, val) {
 
 </script>
 <script>
+/* แจ้งปัญหาด้านนิรภัย (ผู้ใช้ 2026-12-02): ข้อเสนอแนะ / ความเห็นด้านนิรภัยที่อยากให้ นภบ. ทำเพิ่ม นอกเหนือจาก HZR และ DGR
+ * เข้ากล่องข้อความของ นภบ. ใน KPS-FSO (fsoSubmit ชนิด REQ ซึ่ง FSO แสดงเป็น "แจ้งปัญหาด้านนิรภัย") · เปิดจากเมนูของทุกแอป · ไม่ลงชื่อก็ส่งได้ (ตรวจว่าเป็นคน + พิมพ์ชื่อ) */
+function pageSafety() {
+  var u = ST.user, back = KIDC.peekReturn();
+  function backBtn(id, pri) { return back ? '<button class="btn' + (pri ? ' pri' : '') + '" type="button" id="' + id + '">กลับไป ' + esc(APP_NAME[back] || back) + '</button>' : ''; }
+  function goBack() { location.href = KIDC.returnUrl(KIDC.takeReturn()); }
+  $('#view').innerHTML = idBand() + '<main class="wrap"><form class="card" id="sfF" novalidate><h2>🛡️ แจ้งปัญหาด้านนิรภัย</h2>' +
+    '<p class="sub">ข้อเสนอแนะหรือความเห็นด้านนิรภัยที่อยากให้ นภบ. ดำเนินการเพิ่ม · ส่งตรงถึงกล่องข้อความของ นภบ. · เหตุอันตรายที่เกิดแล้วรายงานที่ KPS-HZR · นก สัตว์ สิ่งแปลกปลอมรายงานที่ KPS-DGR</p>' +
+    '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">' +
+    (u ? '<div class="fld"><span class="lbl">ผู้แจ้ง</span><div class="ro">' + esc(KID.titledName(u)) + '</div></div>'
+      : '<div class="fld"><label class="req" for="sfN">ยศ ชื่อ นามสกุล ผู้แจ้ง</label><input id="sfN" type="text" maxlength="80" autocomplete="name"><span class="err" data-e="name"></span></div>' +
+        '<div class="fld"><label for="sfC">เบอร์โทรติดต่อกลับ (ไม่บังคับ)</label><input id="sfC" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"><span class="hint">เห็นเฉพาะ นภบ. / ผช.นภบ. / DEV</span></div>') +
+    '<div class="fld"><label class="req" for="sfH">เรื่อง</label><input id="sfH" type="text" maxlength="120" placeholder="เช่น ขอป้ายเตือนนกที่หัวทางวิ่ง 21"><span class="err" data-e="title"></span></div>' +
+    '<div class="fld"><label class="req" for="sfT">รายละเอียด</label><textarea id="sfT" maxlength="3000" rows="6" placeholder="เรื่องอะไร ที่ไหน อยากให้ นภบ. ทำอะไรเพิ่ม"></textarea><span class="err" data-e="text"></span></div>' +
+    '<div class="err" id="sfE" role="alert"></div><div class="btns"><button class="btn pri" type="submit" id="sfGo">ส่งถึง นภบ.</button>' + backBtn('sfBack') + '</div></form></main>';
+  var form = $('#sfF'), ht = humanTracker(form), id = 'FC' + Date.now() + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6);
+  var bk = $('#sfBack'); if (bk) bk.onclick = goBack;
+  function shown(er) { $$('[data-e]').forEach(function (s) { s.textContent = er[s.dataset.e] || ''; }); }
+  form.onsubmit = function (e) {
+    e.preventDefault();
+    var b = $('#sfGo'), msg = { id: id, kind: 'REQ', title: $('#sfH').value.trim(), text: $('#sfT').value.trim(), name: u ? '' : $('#sfN').value.trim(), contact: u ? '' : $('#sfC').value.trim() }, er = {};
+    if (msg.title.length < 3) er.title = 'ระบุเรื่องสั้น ๆ';
+    if (msg.text.length < 5) er.text = 'เขียนรายละเอียดอย่างน้อย 1 ประโยค';
+    if (!u && msg.name.length < 2) er.name = 'ระบุยศ ชื่อ นามสกุล';
+    shown(er); if (Object.keys(er).length) return;
+    busy(b, true, u ? 'กำลังส่ง…' : 'กำลังยืนยันว่าเป็นคน…');
+    (u ? Promise.resolve(null) : solvePow()).then(function (pow) {
+      return api('fsoSubmit', { token: tok(), msg: msg, deviceId: KIDC.deviceId(), pow: pow || undefined, human: ht.read() });
+    }).then(function (r) {
+      busy(b, false);
+      if (!r.ok) { if (r.code === 'FIELDS' && r.fields) shown(r.fields); else $('#sfE').textContent = r.error; return; }
+      form.innerHTML = '<h2>ส่งถึง นภบ. แล้ว</h2><p class="sub">ขอบคุณที่ช่วยเรื่องนิรภัย</p><div class="btns">' + (back ? backBtn('sfBack2', true) : '<a class="btn pri" href="#">กลับหน้าหลัก</a>') + '</div>';
+      var b2 = $('#sfBack2'); if (b2) b2.onclick = goBack;
+    }).catch(function (x) { busy(b, false); $('#sfE').textContent = x.message; });
+  };
+}
+
+</script>
+<script>
 /* KIDC — small helper every app page uses to sign in through KPS-ID (shared session on Demo).
  * Trial page (id.html / dgr.html / hzr.html / cont.html side by side) uses relative links; everything else uses the live URLs.
  * Also the app switcher button (appButtonHtml) shown in every app header — one delegated click handler opens the menu. */
@@ -1669,11 +1708,11 @@ var KIDC = (function () {
   var TRIAL = { ID: 'id.html', DGR: 'dgr.html', HZR: 'hzr.html', CONT: 'cont.html', FSO: 'fso.html' };
   /* ปุ่มสลับแอป (ทุกแอปใช้ชุดเดียวกัน) */
   var APPS = [
+    { app: 'ID', name: 'KPS-MAIN', desc: 'ศูนย์กลางแอป · บัญชี KPS-ID', color: '#0369a1' },
     { app: 'HZR', name: 'KPS-HZR', desc: 'Hazard Report · รายงานอันตราย', color: '#dc2626' },
     { app: 'DGR', name: 'KPS-DGR', desc: 'รายงานนก สัตว์ สิ่งอันตราย', color: '#0284c7' },
     { app: 'CONT', name: 'KPS-CONT', desc: 'Controller / RSU · ตรวจสนามบิน', color: '#16a34a' },
-    { app: 'FSO', name: 'KPS-FSO', desc: 'นภบ. · ข้อขัดข้อง คำร้อง Dashboard', color: '#ea580c' },
-    { app: 'ID', name: 'KPS-MAIN', desc: 'ศูนย์กลางแอป · บัญชี KPS-ID', color: '#0369a1' }
+    { app: 'FSO', name: 'KPS-FSO', desc: 'นภบ. · ข้อขัดข้อง Dashboard เครื่องมือ นภบ.', color: '#ea580c' }
   ];
   var APPS_CSS = '.kidc-appbtn{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}' +
     '.kidc-appbtn svg{width:18px;height:18px;fill:currentColor}' +
@@ -1703,7 +1742,12 @@ var KIDC = (function () {
     '.kidc-iss{border:1px solid var(--line,#d5e2ee);border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:var(--card2,#f3f7fb);font-size:14px}' +
     '.kidc-pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:var(--chip,#e0f0fb);color:var(--chipInk,#0c4a6e);margin-right:4px}' +
     '.kidc-pill.u{background:#fee2e2;color:#b91c1c}.kidc-pill.d{background:#dcfce7;color:#15803d}' +
-    '.kidc-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.kidc-kv dt{color:var(--mute,#56708a)}.kidc-kv dd{margin:0}';
+    '.kidc-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.kidc-kv dt{color:var(--mute,#56708a)}.kidc-kv dd{margin:0}' +
+    '.kidc-appbtn[data-kidc-apps]+.kidc-appbtn[data-kidc-menu]{display:none}' +
+    '.kidc-h{font-size:13px;font-weight:600;color:var(--mute,#56708a);margin:4px 2px 0}.kidc-list{display:grid;gap:6px}' +
+    '.kidc-app{display:grid;grid-template-columns:8px 1fr auto;gap:12px;align-items:center;padding:10px 12px 10px 0;border:1px solid var(--line,#d5e2ee);border-radius:12px;text-decoration:none;color:inherit;min-height:56px;overflow:hidden;background:var(--card,#fff)}' +
+    '.kidc-app[aria-current]{background:var(--card2,#f3f7fb)}.kidc-app .bar{align-self:stretch;border-radius:0 4px 4px 0}.kidc-app b{display:block;font-weight:600;font-size:15px}.kidc-app small{display:block;color:var(--mute,#56708a);font-size:12.5px}.kidc-app .here{font-size:12px;color:var(--mute,#56708a)}' +
+    '.kidc-pw{position:relative;display:block}.kidc-pw>input{width:100%;padding-right:46px!important}.kidc-eye{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:40px;border:0;background:none;color:var(--mute,#56708a);cursor:pointer;display:grid;place-items:center;padding:0}.kidc-eye svg{width:20px;height:20px}';
   var MENU_ICON = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3" width="14" height="2" rx="1"/><rect x="2" y="8" width="14" height="2" rx="1"/><rect x="2" y="13" width="14" height="2" rx="1"/></svg>';
   var APP_ICON = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="3" cy="3" r="2"/><circle cx="9" cy="3" r="2"/><circle cx="15" cy="3" r="2"/><circle cx="3" cy="9" r="2"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="9" r="2"/><circle cx="3" cy="15" r="2"/><circle cx="9" cy="15" r="2"/><circle cx="15" cy="15" r="2"/></svg>';
   var mem = {};
@@ -1776,42 +1820,62 @@ var KIDC = (function () {
     });
   }
   /* แถบเมนูของ KPS-FSO ใช้ร่วมกัน 2 หน้า: fso (ยื่นเรื่อง / กล่องข้อความ) และ HZR ในโหมด FSO (Dashboard / Report Log) */
-  var FSO_TABS = [['send', 'ยื่นเรื่อง', 'FSO', '#send'], ['inbox', 'กล่องข้อความ', 'FSO', '#inbox'], ['dash', 'Dashboard', 'HZR', '#fso'], ['log', 'Report Log', 'HZR', '#fso-log']];
-  /** access = นภบ. / ผช.นภบ. / DEV (คนอื่นเห็นเฉพาะยื่นเรื่อง) */
+  var FSO_TABS = [['inbox', 'กล่องข้อความ', 'FSO', '#inbox'], ['tools', 'เครื่องมือ นภบ.', 'FSO', '#tools'], ['dash', 'Dashboard', 'HZR', '#fso'], ['log', 'Report Log', 'HZR', '#fso-log']];
+  /** access = นภบ. / ผช.นภบ. / DEV · คนอื่นไม่เห็นแท็บ (หน้าแอปแสดงว่าไม่มีสิทธิ์เอง) */
   function fsoAccess(u) { var r = u ? (u.appRole || (u.appRoles || {}).HZR || '') : ''; return !!u && (!!u.isDev || r === 'นภบ.' || r === 'ผช.นภบ.'); }
   function fsoTabsHtml(cur, access, badge) {
-    return FSO_TABS.filter(function (t) { return access || t[0] === 'send'; }).map(function (t) { return '<button type="button" role="tab" data-fso="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + t[1] + (t[0] === 'inbox' && badge ? ' <i class="fsob">' + badge + '</i>' : '') + '</button>'; }).join('');
+    if (!access) return '';
+    return FSO_TABS.map(function (t) { return '<button type="button" role="tab" data-fso="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + t[1] + (t[0] === 'inbox' && badge ? ' <i class="fsob">' + badge + '</i>' : '') + '</button>'; }).join('');
   }
   function fsoGo(id) { var t = FSO_TABS.filter(function (x) { return x[0] === id; })[0]; if (t) location.href = url(t[2]) + t[3]; }
-  function appLinks(current) { return APPS.map(function (a) { return { app: a.app, name: a.name, desc: a.desc, color: a.color, url: url(a.app), current: a.app === current }; }); }
+  /* ผู้ใช้ 2026-12-02: FSO เห็นเฉพาะ ผช.นภบ. / นภบ. / DEV · OTHER, ATC และไม่ระบุตัวตน เห็นแค่ MAIN HZR DGR (+ แจ้งปัญหา) · หลังบ้านของแต่ละแอปยังตรวจสิทธิ์เอง ตรงนี้แค่ซ่อนเมนู
+   * KPS-MAIN จดฐานะของบัญชีที่ลงชื่อไว้ (noteUser) ให้แอปที่ไม่รู้ฐานะเอง (เช่น DGR) ใช้ · ผูกกับ token จึงเปลี่ยนบัญชีแล้วไม่ใช้ของเก่า */
+  var VIEW_KEY = 'kpsid_view';
+  function tokTag(t) { var h = 5381; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) % 2147483647; return h.toString(36); }
+  function viewOf(u) {
+    if (!u || typeof u !== 'object') return null;
+    var r = String(u.role || ''), known = u.isDev || /^(IP|SP|ATC|OTHER)$/.test(r) || fsoAccess(u);
+    return known ? { cont: !!u.isDev || r === 'IP' || r === 'SP' || (u.appRoles || {}).CONT === 'หน.ผู้ควบคุม', fso: fsoAccess(u) } : null;
+  }
+  function noteUser(u) { var s = session(), v = viewOf(u); if (s && v) set(VIEW_KEY, JSON.stringify({ t: tokTag(s.token), cont: v.cont, fso: v.fso }), 'local'); }
+  function appView() {
+    var v = viewOf(CFG && CFG.user ? CFG.user() : null), s = session();
+    if (v) { if (CFG && CFG.app === 'ID') noteUser(CFG.user()); return v; }
+    if (!s) return { cont: false, fso: false }; /* ไม่ระบุตัวตน: MAIN HZR DGR เท่านั้น (ผู้ใช้ 2026-12-02) */
+    try { var h = JSON.parse(get(VIEW_KEY, 'local') || 'null'); if (h && h.t === tokTag(s.token)) return { cont: !!h.cont, fso: !!h.fso }; } catch (e) { /* ไม่มีบันทึก */ }
+    return { cont: false, fso: false };
+  }
+  function appLinks(current, all) {
+    var v = all ? { cont: true, fso: true } : appView();
+    return APPS.filter(function (a) { return a.app === current || (a.app !== 'CONT' || v.cont) && (a.app !== 'FSO' || v.fso); })
+      .map(function (a) { return { app: a.app, name: a.name, desc: a.desc, color: a.color, url: url(a.app), current: a.app === current }; });
+  }
   function appsCss() { if (document.getElementById('kidc-apps-css')) return; var st = document.createElement('style'); st.id = 'kidc-apps-css'; st.textContent = APPS_CSS; document.head.appendChild(st); }
   var appsReady = false;
   function appsInstall() {
     if (appsReady || typeof document === 'undefined') return; appsReady = true; appsCss(); watchSession();
-    if (document.body) simBar(); else document.addEventListener('DOMContentLoaded', simBar);
+    if (document.body) { simBar(); eyes(); } else document.addEventListener('DOMContentLoaded', function () { simBar(); eyes(); });
     document.addEventListener('click', function (e) {
-      var el = e.target && e.target.closest ? e.target.closest('[data-kidc-apps]') : null; if (el) appMenu(el.getAttribute('data-kidc-apps'));
-      var mn = e.target && e.target.closest ? e.target.closest('[data-kidc-menu]') : null; if (mn) openMenu();
+      var el = e.target && e.target.closest ? e.target.closest('[data-kidc-apps],[data-kidc-menu]') : null; if (el) openMenu(el.getAttribute('data-kidc-apps') || '');
     });
   }
-  /** ปุ่มสลับแอปสำหรับแถบหัวของแต่ละแอป (current = DGR / HZR / CONT / ID) */
-  function appButtonHtml(current) { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-apps="' + String(current).replace(/[^A-Z]/g, '') + '" aria-label="สลับไปแอปอื่น" title="แอปอื่น">' + APP_ICON + '</button>'; }
-  function appMenu(current) {
-    appsCss();
-    var old = document.querySelector('.kidc-back'); if (old) old.parentNode.removeChild(old);
-    var esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    var b = document.createElement('div'); b.className = 'kidc-back';
-    b.innerHTML = '<nav class="kidc-apps" aria-label="แอปในระบบ KPS"><h2>แอปในระบบ KPS</h2>' + appLinks(current).map(function (a) {
-      return '<a href="' + esc(a.url) + '"' + (a.current ? ' aria-current="page"' : '') + '><span class="bar" style="background:' + a.color + '"></span><span><b>' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small></span>' + (a.current ? '<span class="here">อยู่ที่นี่</span>' : '') + '</a>';
-    }).join('') + '</nav>';
-    function close() { document.removeEventListener('keydown', key); if (b.parentNode) b.parentNode.removeChild(b); }
-    function key(e) { if (e.key === 'Escape') close(); }
-    b.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a'); if (e.target === b) close(); else if (a && a.getAttribute('aria-current')) { e.preventDefault(); close(); } });
-    document.addEventListener('keydown', key);
-    document.body.appendChild(b);
-    var first = b.querySelector('a:not([aria-current])'); if (first) first.focus();
+  /* ปุ่ม 👁 ดูรหัสในทุกช่องรหัสผ่านของทุกแอป (ผู้ใช้ 2026-12-02) */
+  var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function eye1(inp) {
+    if (inp.getAttribute('data-kidc-eye') || !inp.parentNode) return; inp.setAttribute('data-kidc-eye', '1');
+    var w = document.createElement('span'); w.className = 'kidc-pw'; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'kidc-eye'; b.setAttribute('aria-label', 'แสดงรหัส'); b.innerHTML = EYE; w.appendChild(b);
+    b.addEventListener('click', function () { var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; b.setAttribute('aria-label', show ? 'ซ่อนรหัส' : 'แสดงรหัส'); });
   }
-  /* ---- เมนูแอป: แจ้งปัญหา · เวอร์ชัน (DEV กด 5 ครั้ง) · แผงผู้พัฒนา — ทุกแอปใช้ชุดเดียวกัน (KPS-ID เป็นตัวนำ) ----
+  function eyes() {
+    var scan = function () { Array.prototype.forEach.call(document.querySelectorAll('input[type=password]:not([data-kidc-eye])'), eye1); };
+    scan(); if (typeof MutationObserver !== 'undefined') new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  }
+  /** ปุ่มเมนูในแถบหัวของแต่ละแอป: แอปในระบบ KPS + แจ้งปัญหา รวมเป็นเมนูเดียว (ผู้ใช้ 2026-12-02) · menuButtonHtml ที่วางต่อกันถูกซ่อนด้วย CSS */
+  function appButtonHtml(current) { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-apps="' + String(current).replace(/[^A-Z]/g, '') + '" aria-label="เมนู แอปในระบบ KPS และแจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
+  function appMenu(current) { openMenu(current); }
+  /* ---- เมนูแอป: แจ้งปัญหา · เวอร์ชัน (DEV กด 5 ครั้ง) · แผง DEV — ทุกแอปใช้ชุดเดียวกัน (KPS-ID เป็นตัวนำ) ----
    * แอปเรียก KIDC.setup({ app, version, mode, user(), issue(rec), devData(), issueSet(id, status), showApp }) แล้ววาง KIDC.menuButtonHtml() ในหัวแถบ */
   var CFG = null;
   function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -1827,15 +1891,23 @@ var KIDC = (function () {
   }
   function setup(cfg) { CFG = cfg; appsInstall(); }
   function menuButtonHtml() { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-menu aria-label="เมนู แจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
-  function openMenu() {
-    if (!CFG) return;
-    var m = sheet('เมนู', '<div style="display:grid;gap:8px">' +
-      '<button type="button" class="kidc-item" id="kmIss">🛠️ แจ้งปัญหาการใช้งาน</button>' +
-      (CFG.app !== 'ID' ? '<a class="kidc-item" href="' + esc2(url('ID')) + '">🏠 ไปหน้าหลัก KPS-MAIN</a>' : '') +
-      '</div><p class="kidc-ver" id="kmVer">' + esc2(appName(CFG.app) + ' v' + CFG.version) + (CFG.mode === 'demo' ? ' · โหมดสาธิต' : '') + '</p>');
-    m.q('#kmIss').onclick = function () { m.close(); issueForm(); };
-    var n = 0, t = 0;
-    m.q('#kmVer').onclick = function () { n++; clearTimeout(t); t = setTimeout(function () { n = 0; }, 3000); if (n >= 5) { n = 0; m.close(); devEnter(); } };
+  function openMenu(current) {
+    var app = (CFG && CFG.app) || current || '';
+    var apps = appLinks(app).map(function (a) {
+      return '<a class="kidc-app" href="' + esc2(a.url) + '"' + (a.current ? ' aria-current="page"' : '') + '><span class="bar" style="background:' + a.color + '"></span><span><b>' + esc2(a.name) + '</b><small>' +
+        (a.current && CFG ? esc2('v' + CFG.version + (CFG.mode === 'demo' ? ' · โหมดสาธิต' : '')) : esc2(a.desc)) + '</small></span>' + (a.current ? '<span class="here">อยู่ที่นี่</span>' : '') + '</a>';
+    }).join('');
+    var m = sheet('เมนู', '<div style="display:grid;gap:10px"><h3 class="kidc-h">แอปในระบบ KPS</h3><nav class="kidc-list" aria-label="แอปในระบบ KPS">' + apps + '</nav>' +
+      '<h3 class="kidc-h">แจ้งปัญหา</h3><div class="kidc-list">' +
+      '<button type="button" class="kidc-item" id="kmSafe">🛡️ แจ้งปัญหาด้านนิรภัย <small style="color:var(--mute,#56708a)">ถึง นภบ.</small></button>' +
+      '<button type="button" class="kidc-item" id="kmIss">🛠️ แจ้งปัญหาการใช้งาน <small style="color:var(--mute,#56708a)">ถึง DEV</small></button></div></div>' +
+      (CFG ? '<p class="kidc-ver" id="kmVer">' + esc2(appName(app) + ' v' + CFG.version) + '</p>' : ''));
+    m.el.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[aria-current]'); if (a) { e.preventDefault(); m.close(); } });
+    m.q('#kmSafe').onclick = function () { m.close(); if (app === 'ID') location.hash = 'safety'; else go('ID', 'safety', app); };
+    m.q('#kmIss').onclick = function () { m.close(); if (CFG && CFG.issue) issueForm(); else go('ID', 'issue', app); };
+    var v = m.q('#kmVer'), n = 0, t = 0;
+    if (v) v.onclick = function () { n++; clearTimeout(t); t = setTimeout(function () { n = 0; }, 3000); if (n >= 5) { n = 0; m.close(); devEnter(); } };
+    var first = m.el.querySelector('.kidc-app:not([aria-current])'); if (first) first.focus();
   }
   function appName(a) { var x = APPS.filter(function (o) { return o.app === a; })[0]; return x ? x.name : a; }
   function issueForm() {
@@ -1843,7 +1915,7 @@ var KIDC = (function () {
       '<div class="kidc-f"><label for="kiC">หมวด</label><select id="kiC"><option>การแสดงผล / หน้าจอ</option><option>การบันทึก / ส่งข้อมูล</option><option>บัญชี / สิทธิ์</option><option>ความเร็ว / ค้าง</option><option>อื่น ๆ</option></select></div>' +
       '<div class="kidc-f"><label for="kiS">ความเร่งด่วน</label><select id="kiS"><option>ปกติ</option><option>สำคัญ</option><option>เร่งด่วน กระทบหน้างาน</option></select></div>' +
       '<div class="kidc-f"><label for="kiT">อาการที่พบ</label><textarea id="kiT" maxlength="2000" placeholder="ทำอะไรอยู่ เกิดอะไรขึ้น ข้อความที่เห็น"></textarea></div>' +
-      '<p class="kidc-hint">แนบชื่อแอป เวอร์ชัน หน้าที่เปิดอยู่ และขนาดจอให้อัตโนมัติ · ผู้พัฒนาเห็นที่แผงผู้พัฒนา</p><div class="kidc-err" id="kiE"></div>' +
+      '<p class="kidc-hint">แนบชื่อแอป เวอร์ชัน หน้าที่เปิดอยู่ และขนาดจอให้อัตโนมัติ · DEV เห็นที่แผง DEV</p><div class="kidc-err" id="kiE"></div>' +
       '<button type="submit" class="kidc-btn kidc-pri" id="kiGo">ส่งเรื่อง</button></form>');
     m.q('#kiF').onsubmit = function (e) {
       e.preventDefault();
@@ -1852,7 +1924,7 @@ var KIDC = (function () {
         meta: { ver: CFG.version, tab: (location.hash || '').slice(1) || (CFG.tab ? CFG.tab() : ''), ua: navigator.userAgent.slice(0, 150), screen: innerWidth + 'x' + innerHeight, mode: CFG.mode || '' } };
       Promise.resolve(CFG.issue(rec)).then(function (r) {
         if (!r || !r.ok) { b.disabled = false; m.q('#kiE').textContent = (r && r.error) || 'ส่งไม่สำเร็จ'; return; }
-        m.body('<p>ส่งเรื่องแล้ว ขอบคุณที่แจ้ง · ผู้พัฒนาจะตรวจสอบโดยเร็ว</p><button type="button" class="kidc-btn" id="kiOk">ปิด</button>');
+        m.body('<p>ส่งเรื่องแล้ว ขอบคุณที่แจ้ง · DEV จะตรวจสอบโดยเร็ว</p><button type="button" class="kidc-btn" id="kiOk">ปิด</button>');
         m.q('#kiOk').onclick = m.close;
       });
     };
@@ -1860,7 +1932,7 @@ var KIDC = (function () {
   function devEnter() {
     var u = CFG.user ? CFG.user() : null;
     if (u && u.isDev) return devPanel();
-    var m = sheet('เปลี่ยนเป็นโหมด DEV', '<p>แผงผู้พัฒนาเปิดได้เฉพาะบัญชี DEV ของ KPS-ID (เข้าได้ทางเดียวคือลงชื่อที่ KPS-MAIN)</p>' +
+    var m = sheet('เปลี่ยนเป็นโหมด DEV', '<p>แผง DEV เปิดได้เฉพาะบัญชี DEV ของ KPS-ID (เข้าได้ทางเดียวคือลงชื่อที่ KPS-MAIN)</p>' +
       '<p class="kidc-hint">' + (u ? 'บัญชีที่ลงชื่ออยู่ไม่ใช่ DEV — สลับบัญชีที่ KPS-MAIN' : 'ลงชื่อด้วยบัญชี DEV แล้วระบบพากลับมาที่แอปนี้') + '</p>' +
       '<div class="kidc-row"><button type="button" class="kidc-btn kidc-pri" id="kdGo">' + (u ? 'สลับบัญชีที่ KPS-MAIN' : 'ลงชื่อด้วยบัญชี DEV') + '</button></div>');
     m.q('#kdGo').onclick = function () { if (CFG.app === 'ID') { m.close(); location.hash = u ? 'account' : 'login'; } else if (u) go('ID', 'account', CFG.app); else go('ID', 'login', CFG.app); };
@@ -1869,7 +1941,7 @@ var KIDC = (function () {
   /** เวลาไทย (UTC+7) 'YYYY-MM-DD HH:MM' */
   function bkkTime(iso) { var t = Date.parse(String(iso || '')); return isNaN(t) ? '' : new Date(t + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' '); }
   function devPanel() {
-    var m = sheet('ระบบผู้พัฒนา · ' + appName(CFG.app), '<p class="kidc-hint">กำลังโหลด…</p>'), only = 'open';
+    var m = sheet('แผง DEV · ' + appName(CFG.app), '<p class="kidc-hint">กำลังโหลด…</p>'), only = 'open';
     function draw(r) {
       if (!r || !r.ok) { m.body('<p class="kidc-err">' + esc2((r && r.error) || 'โหลดไม่สำเร็จ') + '</p>'); return; }
       var list = (r.issues || []).filter(function (i) { return only === 'all' || i.status !== 'DONE'; });
@@ -1900,7 +1972,7 @@ var KIDC = (function () {
     goLogin: function (from) { go('ID', 'login', from); }, goRegister: function (from) { go('ID', 'register', from); }, goAccount: function (from) { go('ID', 'account', from); }, goAdmin: function () { go('ID', 'admin', ''); },
     returnUrl: returnUrl, takeReturn: takeReturn, peekReturn: peekReturn, demoServer: demoServer, demoReady: demoReady,
     appLinks: appLinks, appButtonHtml: appButtonHtml, appMenu: appMenu, setGuest: setGuest, isGuest: isGuest, goGuest: goGuest,
-    setup: setup, menuButtonHtml: menuButtonHtml, openMenu: openMenu, devEnter: devEnter, bkkTime: bkkTime
+    setup: setup, menuButtonHtml: menuButtonHtml, openMenu: openMenu, devEnter: devEnter, bkkTime: bkkTime, noteUser: noteUser, issueForm: function () { issueForm(); }
   };
 })();
 
@@ -1935,6 +2007,8 @@ function render() {
   if (v === 'register') return pageRegister();
   if (v === 'login') return pageLogin();
   if (v === 'home') return pageHome();
+  if (v === 'safety') return pageSafety();
+  if (v === 'issue') { location.replace('#' + (ST.user ? 'account' : 'home')); setTimeout(function () { KIDC.issueForm(); }, 0); return; }
   var tabs = '<div class="wrap tabs" role="tablist"><button type="button" role="tab" data-iv="account" aria-selected="' + (v === 'account') + '">บัญชีของฉัน</button>' +
     (ST.user.isDev ? '<button type="button" role="tab" data-iv="admin" aria-selected="' + (v === 'admin') + '">ผู้ดูแล</button>' : '') + '</div>';
   $('#view').innerHTML = idBand(tabs) + '<main class="wrap" id="idMain"></main>';
@@ -1943,10 +2017,10 @@ function render() {
 }
 function afterSignIn(r) {
   if (r.wait) { toast('สมัครแล้ว · รอผู้พัฒนายืนยันบัญชีก่อนเข้าใช้รุ่นทดลอง'); go('login'); return; }
-  KIDC.saveSession(r.token); ST.user = r.user;
+  KIDC.saveSession(r.token); ST.user = r.user; KIDC.noteUser(r.user);
   var ret = KIDC.takeReturn();
   if (ret) { toast('เข้าสู่ระบบแล้ว · กำลังกลับไป ' + APP_NAME[ret]); setTimeout(function () { location.href = KIDC.returnUrl(ret); }, 400); return; }
-  toast('เข้าสู่ระบบแล้ว · ใช้ได้ทุกแอป (DGR · HZR · CONT)'); go('account');
+  toast('เข้าสู่ระบบแล้ว · ใช้ได้ทุกแอป'); go('account');
 }
 function signOut() {
   return KIDC.signOut(function (t) { return api('logout', { token: t }); }).then(function () { ST.user = null; toast('ออกจากระบบแล้ว · ทุกแอปบนเครื่องนี้'); go('login'); });
@@ -1963,7 +2037,7 @@ function boot() {
   ready.then(function () {
     var s = KIDC.session();
     if (!s) return null;
-    return api('resume', { token: s.token }).then(function (r) { if (r.ok) ST.user = r.user; else if (r.code === 'AUTH') KIDC.clearSession(); });
+    return api('resume', { token: s.token }).then(function (r) { if (r.ok) { ST.user = r.user; KIDC.noteUser(r.user); } else if (r.code === 'AUTH') KIDC.clearSession(); });
   }).then(function () {
     if (ST.user && KIDC.peekReturn() && (location.hash === '#login' || location.hash === '')) { var ret = KIDC.takeReturn(); location.href = KIDC.returnUrl(ret); return; }
     render();
@@ -1972,5 +2046,6 @@ function boot() {
 boot();
 
 </script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.4';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
