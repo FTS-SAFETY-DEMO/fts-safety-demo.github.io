@@ -607,8 +607,17 @@ var KID = (function () {
       try { env.cachePut(k, JSON.stringify(o), 21600); } catch (e) { /* ใหญ่เกิน — ข้าม */ }
       return o;
     }
+    /* เครื่องที่เคยเข้าบัญชีนี้สำเร็จ: จำไว้ในแคช 6 ชม. จะได้ไม่ต้องอ่านชีต Devices ทั้งตารางทุกครั้งที่ล็อกอิน (แคชพลาด = อ่านชีตเหมือนเดิม) */
+    function ownDevice(uid, dv) {
+      var k = 'dvk|' + uid + '|' + dv;
+      if (env.cacheGet(k) === '1') return true;
+      var hit = env.rows('Devices').some(function (d) { return d.userId === uid && d.deviceId === dv && !d.sim; });
+      if (hit) env.cachePut(k, '1', 21600);
+      return hit;
+    }
     function issueDevice(uid, deviceId, info, ip, sim) {
       var token = env.randomHex(32);
+      if (!sim && cleanText(deviceId, 64)) env.cachePut('dvk|' + uid + '|' + cleanText(deviceId, 64), '1', 21600);
       env.append('Devices', { tokenHash: env.sha256Hex(token), userId: uid, deviceId: cleanText(deviceId, 64),
         infoEnc: enc(JSON.stringify({ info: info || {}, ip: cleanText(ip, 60) })), createdAt: nowIso(), lastSeen: nowIso(), revoked: '', sim: sim || '' });
       return token;
@@ -710,7 +719,7 @@ var KID = (function () {
       var u = findUser(function (x) { return x.id === q.userId && x.active !== '0'; });
       if (!u) throw err('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
       /* เครื่องที่เคยเข้าบัญชีนี้สำเร็จไม่ถูกล็อกเพราะคนอื่นกรอกผิด (มีตัวนับของเครื่องเอง) */
-      var dv = cleanText(q.deviceId, 64), own = !!dv && env.rows('Devices').some(function (d) { return d.userId === u.id && d.deviceId === dv && !d.sim; });
+      var dv = cleanText(q.deviceId, 64), own = !!dv && ownDevice(u.id, dv);
       if (!own && Number(u.lockUntil) > nowMs()) throw err('บัญชีถูกล็อกชั่วคราว 15 นาที เนื่องจากกรอกรหัสผิดหลายครั้ง', 'LOCKED');
       guard('login', q.deviceId);
       if (own) guard('login', u.id + dv);
@@ -1424,11 +1433,12 @@ function pageLogin() {
     er.textContent = '';
     if (!nm || !pw) { er.textContent = 'กรอกชื่อผู้ใช้และรหัสผ่าน'; return; }
     busy(b, true, 'กำลังตรวจสอบ…');
-    solvePow().then(function (pow) { return api('whoIs', { username: nm, deviceId: KIDC.deviceId(), pow: pow }); })
+    var pow2 = null; /* พิสูจน์อุปกรณ์รอบที่ 2 เริ่มคำนวณระหว่างรอ whoIs และ PBKDF2 (คนละ nonce หมดอายุ 5 นาที) */
+    solvePow().then(function (pow) { pow2 = solvePow(); pow2.catch(function () {}); return api('whoIs', { username: nm, deviceId: KIDC.deviceId(), pow: pow }); })
       .then(function (w) {
         if (!w.ok) throw new Error(w.error);
         return pbkdf2Hex(pw, SALT.user(w.userId)).then(function (h) {
-          return solvePow().then(function (pow) { return api('login', { userId: w.userId, clientHash: h, deviceId: KIDC.deviceId(), deviceInfo: deviceInfo(), ip: '', pow: pow }); });
+          return pow2.then(function (pow) { return api('login', { userId: w.userId, clientHash: h, deviceId: KIDC.deviceId(), deviceInfo: deviceInfo(), ip: '', pow: pow }); });
         });
       })
       .then(function (r) { if (!r.ok) throw new Error(r.error); afterSignIn(r); })
@@ -2179,6 +2189,6 @@ function boot() {
 boot();
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.9';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.10';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
