@@ -253,6 +253,7 @@ tr.sel td{background:var(--skyt)}
 .qty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .qty button{min-height:44px;font-size:15px}
 .qty button:nth-child(-n+3){color:var(--bad)}.qty button:nth-child(n+4){color:var(--ok)}
+@media(max-width:560px){.qty{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.qty button{min-height:48px;font-size:16px}#reportForm .picks{gap:12px}#reportForm .seg{gap:6px}#reportForm .seg button{min-height:46px}#reportForm .lvchips{gap:10px}#reportForm .lvchips button{min-height:48px}} /* มือถือ: ลบแถวบน บวกแถวล่าง ปุ่มกว้างกดง่าย (ผลเทสต์ AI 2026-12-02) */
 .selpill{background:var(--navy);color:#facc15;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
 .selpill.empty{background:var(--card2);color:var(--mute);font-weight:400}
 .bdg{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 7px 1px 4px;font-size:11px;font-weight:700;margin-left:6px;vertical-align:2px;line-height:1.5;white-space:nowrap;box-shadow:inset 0 -1px 0 rgba(0,0,0,.15)}
@@ -305,7 +306,8 @@ tr.sel td{background:var(--skyt)}
 .lvlup .bdg-big{animation:spinin 1.1s cubic-bezier(.2,1.4,.4,1) both;filter:drop-shadow(0 10px 30px rgba(250,204,21,.55))}
 .lvlup h2{font-size:28px;margin:16px 0 4px}.lvlup p{margin:0 0 16px;color:#e0f2fe}
 @keyframes spinin{0%{transform:scale(.2) rotateY(540deg);opacity:0}70%{transform:scale(1.15) rotateY(0)}100%{transform:scale(1);opacity:1}}
-.confetti{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards;z-index:100}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards;z-index:100;pointer-events:none}
+.lvlup{overflow-y:auto;place-items:start center}.lvlup>.box{margin-block:auto} /* จอเตี้ย: เลื่อนถึงปุ่มปิดได้ */
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){.lvlup .bdg-big,.confetti,.bdg-rainbow{animation:none}}
 .photo-pick{display:flex;gap:14px;align-items:center;margin-top:6px}
@@ -617,7 +619,8 @@ h2 small.en{display:block;font-size:.62em;font-weight:500;color:var(--mute);lett
 .alertconf .big svg{width:44px;height:44px}
 .alertconf ul{margin:6px 0 10px;padding-left:20px;font-weight:600}
 .alertfx{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:radial-gradient(circle,rgba(126,34,206,.92),rgba(30,0,20,.96));color:#fff;text-align:center;animation:fade .2s;overflow:hidden}
-.alertfx .afbox{position:relative;z-index:2;padding:20px;max-width:560px}
+.alertfx .afbox{position:relative;z-index:2;padding:20px;max-width:560px;margin-block:auto}
+.alertfx{overflow-x:hidden;overflow-y:auto;place-items:start center} /* จอเตี้ย: เลื่อนถึงปุ่มปิดได้ */
 .alertfx .word{display:flex;align-items:center;justify-content:center;gap:.15em;font-size:clamp(64px,19vw,150px);font-weight:900;letter-spacing:.08em;line-height:1;color:#fff;text-shadow:0 0 24px #ef4444,0 0 60px #ef4444;animation:aflash .7s steps(2) infinite}
 .alertfx .word svg{width:.8em;height:.8em;stroke:#fde047}
 .alertfx .what{font-size:clamp(20px,5vw,28px);font-weight:700;margin:12px 0 4px}
@@ -2261,6 +2264,8 @@ const CHART_SRC = [
 ];
 
 /* ========================= toast / modal ========================= */
+/** สั่น: ก่อนผู้ใช้แตะหน้าเว็บ Chrome บล็อกและเขียน error ลง console (แจ้งเตือน ALERT ตอนเปิดหน้า) = ข้าม */
+function buzz(p) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) { } }
 function toast(msg, type) {
   const t = document.createElement('div');
   t.className = 'toast ' + (type || '');
@@ -2415,6 +2420,8 @@ const READ_ACT = new Set(['bootstrap', 'challenge', 'status', 'getData', 'whoIs'
 /* Google จำกัดสคริปต์ทำงานพร้อมกัน ~30 รายการต่อบัญชี — เกินแล้วตอบเป็นหน้า HTML แจ้งข้อผิดพลาด (คำสั่งยังไม่ถูกรัน จึงลองใหม่ได้ปลอดภัย) */
 const BUSY_RE = /too many simultaneous|simultaneous invocations|invoked too many times|พร้อมกันหลายรายการ/i;
 const BUSY_MSG = 'ขณะนี้มีผู้ใช้งานพร้อมกันจำนวนมาก กรุณาลองใหม่อีกครั้ง';
+/** รอคำตอบนานสุด (มิลลิวินาที) เฉพาะทางส่งรายงาน: เน็ตค้างแล้วปุ่มหมุนไม่จบ = บอกผลให้ชัดแทน · งาน DEV ยาวกว่านี้ได้ จึงไม่จำกัด (ผลเทสต์ AI 2026-12-02) */
+const API_WAIT = { challenge: 60e3, submitReport: 90e3, survey: 60e3 };
 function api1(req) {
   if (API.mode === 'gas') {
     return new Promise(res => google.script.run
@@ -2422,12 +2429,15 @@ function api1(req) {
       .withFailureHandler(e => { const m = String((e && e.message) || e); res(BUSY_RE.test(m) ? { ok: false, error: BUSY_MSG, code: 'BUSY' } : { ok: false, error: m, code: 'NET' }); })
       .api(JSON.stringify(req)));
   }
-  return fetch(API.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req) })
+  const wait = API_WAIT[req.action], ac = wait && typeof AbortController === 'function' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), wait) : 0;
+  return fetch(API.url, Object.assign({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req) }, ac ? { signal: ac.signal } : {}))
     .then(r => r.text()).then(t => {
       try { return JSON.parse(t); } catch (e) { /* ไม่ใช่ JSON = หน้าแจ้งข้อผิดพลาดของ Google */ }
       return BUSY_RE.test(t) || /^\s*</.test(t) ? { ok: false, error: BUSY_MSG, code: 'BUSY' } : { ok: false, error: 'คำตอบจากเซิร์ฟเวอร์ไม่ถูกต้อง', code: 'NET' };
     })
-    .catch(e => ({ ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: ' + e.message, code: 'NET' }));
+    .catch(e => (ac && ac.signal.aborted ? { ok: false, error: 'หลังบ้านไม่ตอบภายใน ' + Math.round(wait / 1000) + ' วินาที (เน็ตช้าหรือหลังบ้านไม่ว่าง)', code: 'TIMEOUT' }
+      : { ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: ' + e.message, code: 'NET' }))
+    .finally(() => clearTimeout(tm));
 }
 async function api(action, q) {
   const req = Object.assign({ action }, q || {});
@@ -2445,9 +2455,13 @@ const S = {
   cfg: W.mergeConfig({}), users: {}, usersList: [], reports: [], surveys: null, surveyVer: '', sig: '', thr: null, thrVer: '', thrDays: null, thrNote: '', idx: W.buildIndex([]), counts: {},
   sinceId: '', delSince: '', fullRev: '', usersRev: '', lastSync: 0, user: null, token: '', device: null,
   view: 'report', ver: 0, devReady: true, perms: { view: false, del: false, atc: false }, photoRevs: {}, release0: null, status: null, appUrl: '',
-  alerts: [], alertMap: {}, photoIds: new Set(), drones: {}, loaded: false
+  alerts: [], alertMap: {}, photoIds: new Set(), drones: {}, loaded: false, loadErr: false, wantView: ''
 };
 function isUser() { return !!(S.user && S.token); }
+/** มีโทเค็นแต่ยังไม่รู้ว่าเป็นใคร (เพิ่งเข้าระบบที่ KPS-MAIN / จำลองสิทธิ์ · หลังบ้านยังไม่ตอบ) = กำลังโหลด ไม่ใช่ผู้ไม่ลงชื่อ (ผลเทสต์ AI 2026-12-02) */
+function waitUser() { return !!S.token && !S.user; }
+/** ข้อความในรายการก่อนหลังบ้านตอบครั้งแรก */
+function loadingText() { return S.loadErr ? 'เชื่อมต่อไม่ได้ · กำลังลองใหม่…' : 'กำลังโหลด…'; }
 function rightsTh() { return W.RIGHTS_TH[S.idMode === 'central' ? 'central' : 'local']; }
 function delTh() { return W.DEL_TH[S.idMode === 'central' ? 'central' : 'local']; }
 /* โหมดบัญชีกลาง — Badge ใช้ยอดรวม DGR + HZR จาก KPS-ID */
@@ -2568,7 +2582,8 @@ var KIDC = (function () {
       set(SESSION_KEY, JSON.stringify({ id: deviceId(), kind: '' }), 'local');
       ['local', 'session'].forEach(function (k) {
         var st = store(k); if (!st) return;
-        try { Object.keys(st).forEach(function (n) { if (n === 'kpswcr_photos' || /^kps[a-z]+_draft/.test(n)) st.removeItem(n); }); } catch (e) { /* ข้าม */ }
+        try { Object.keys(st).forEach(function (n) { if (n === 'kpswcr_photos' || /^kps[a-z]+_draft/.test(n) || n.indexOf(RC_PREFIX) === 0 || n.indexOf(LS_PREFIX) === 0) st.removeItem(n); }); } catch (e) { /* ข้าม */ }
+        Object.keys(mem).forEach(function (n) { if (n.indexOf(k + RC_PREFIX) === 0 || n.indexOf(k + LS_PREFIX) === 0) delete mem[n]; });
       });
       try { indexedDB.deleteDatabase('kpsdgr'); } catch (e) { /* ข้าม */ }
     });
@@ -2642,6 +2657,70 @@ var KIDC = (function () {
     return APPS.filter(function (a) { return a.app === current || (a.app !== 'CONT' || v.cont) && (a.app !== 'FSO' || v.fso); })
       .map(function (a) { return { app: a.app, name: a.name, desc: a.desc, color: a.color, url: url(a.app), current: a.app === current }; });
   }
+  /* สลับแอปให้เร็ว (ผู้ใช้ 2026-12-02 "ทำทั้ง 3 อย่าง"):
+   * 1) โหลดหน้าเว็บของแอปที่ผู้ใช้เปิดได้รอไว้ในเครื่อง
+   * 2) ปลุกหลังบ้านล่วงหน้าด้วย ?api=bootstrap (ตอบแค่เลขรุ่น ไม่อ่านชีต ไม่เรียก KPS-ID จึงไม่ใช้ UrlFetch) แอปละไม่เกิน 1 ครั้งต่อ 10 นาที
+   * 3) จำผล appResume ล่าสุดของบัญชีนี้ (resume) และรายการล่าสุดของแท็บนี้ (list) ให้แอปแสดงทันที แล้วค่อยอัปเดตตามหลัง · หลังบ้านยังตรวจสิทธิ์ทุกครั้ง
+   * ออกจากระบบแล้วลบทั้งหมด · ผูกกับ token จึงเปลี่ยนบัญชีแล้วไม่ใช้ของเก่า */
+  var EXECS = {"CONT": "https://script.google.com/macros/s/AKfycbz0gm_0iHnuo_DpVQcExJV7GijdRoXAxGZN8I1FB25JVyfjSuaFg_1eRCiwCFGqtP80ow/exec", "DGR": "https://script.google.com/macros/s/AKfycbxJmfbB6VLe7FBxoWfWU8SbUd7fycRPIeNuqsUo4M0RJAzt6YnOE3IOSUINuiC_lxMz/exec", "FSO": "https://script.google.com/macros/s/AKfycbyePbftgXeMDBdSHZWRH_C_jYQje_3JhvRI28K3StpP_-6Qm0KNcfJ48Q_rXwrS-3cIcg/exec", "HZR": "https://script.google.com/macros/s/AKfycbwI1lFXMprofhpxuBvA0LHc1FBjNa_ID4c49BRrUEE2rKgfbQyJ9SLWOsuQSJud-vj2UA/exec", "ID": "https://script.google.com/macros/s/AKfycbxLa7LLCAzdLrwWyprm83LUZMrbrzlGh4aM7-FMwLdnQLCSzzEjjC5hzpXQgv3E_n_L/exec"}; /* URL /exec ของทุกแอป: Demo kit และตอนขึ้นระบบจริงใส่ให้ · ว่างก็ได้ จะจำจากหน้าแอปที่เคยเปิด */
+  var API_KEY = 'kpsid_api', WARM_KEY = 'kpsid_warm', WARM_MS = 10 * 60e3, RC_PREFIX = 'kpsid_rc_', RC_MS = 24 * 3600e3, LS_PREFIX = 'kpsid_ls_', LS_MAX = 300000;
+  var EXEC_RE = /^https:\/\/script[.]google[.]com\/macros\/s\/[\w-]{10,}\/exec$/, EXEC_VARS = { ID: 'KID_EXEC', HZR: 'HZR_EXEC', CONT: 'CONT_EXEC', FSO: 'FSO_EXEC' };
+  function jget(k, kind) { try { return JSON.parse(get(k, kind || 'local') || 'null'); } catch (e) { return null; } }
+  function isApp(a) { return APPS.some(function (x) { return x.app === a; }); }
+  function knownApis() {
+    var o = {}, saved = jget(API_KEY) || {};
+    APPS.forEach(function (a) { var u = EXECS[a.app] || saved[a.app]; if (typeof u === 'string' && EXEC_RE.test(u)) o[a.app] = u; });
+    return o;
+  }
+  function noteApi(app, u) {
+    if (!isApp(app) || typeof u !== 'string' || !EXEC_RE.test(u)) return false;
+    var saved = jget(API_KEY) || {}; if (saved[app] !== u) { saved[app] = u; set(API_KEY, JSON.stringify(saved), 'local'); }
+    return true;
+  }
+  function learnApis(g) {
+    if (!g) return;
+    Object.keys(EXEC_VARS).forEach(function (a) { try { if (typeof g[EXEC_VARS[a]] === 'string') noteApi(a, g[EXEC_VARS[a]]); } catch (e) { /* ข้าม */ } });
+    try { var m = g.document && g.document.querySelector('meta[name="kps-api"]'); if (m) noteApi('DGR', m.getAttribute('content') || ''); } catch (e) { /* ข้าม */ }
+  }
+  /** แผนของหน้านี้: หน้าเว็บที่ควรโหลดรอ และหลังบ้านที่ควรปลุก (ไม่รวมแอปที่เปิดอยู่ · KPS-ID ปลุกเสมอเพราะทุกแอปถามสิทธิ์จาก KPS-ID) */
+  function speedPlan(current, now, warmed) {
+    var w = warmed || jget(WARM_KEY) || {}, api = knownApis(), links = appLinks(current).filter(function (a) { return !a.current; });
+    var apps = links.map(function (a) { return a.app; });
+    return { pages: links.map(function (a) { return a.url; }).filter(Boolean),
+      warm: apps.filter(function (a) { var t = Number(w[a]) || 0; return api[a] && !(now - t < WARM_MS && now >= t); }).map(function (a) { return { app: a, url: api[a] + '?api=bootstrap' }; }) };
+  }
+  var speedDone = false;
+  function speedUp(current) {
+    if (speedDone || typeof window === 'undefined' || typeof document === 'undefined' || !isApp(current)) return; speedDone = true;
+    var run = function () {
+      try {
+        var nav = window.navigator || {}, c = nav.connection;
+        learnApis(window);
+        if ((c && c.saveData) || nav.onLine === false) return; /* โหมดประหยัดเน็ต / ไม่มีเน็ต: ไม่โหลดล่วงหน้า */
+        var p = speedPlan(current, Date.now()), w = jget(WARM_KEY) || {}, l0 = document.createElement('link');
+        var canPre = !!(l0.relList && l0.relList.supports && l0.relList.supports('prefetch'));
+        p.pages.forEach(function (h) {
+          if (canPre) { var l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }
+          else if (window.fetch) window.fetch(h, { credentials: 'same-origin' }).then(null, function () { return null; }); /* Safari ไม่มี prefetch: ดึงเก็บไว้ในแคชของเบราว์เซอร์ */
+        });
+        p.warm.forEach(function (x) { w[x.app] = Date.now(); if (window.fetch) window.fetch(x.url, { mode: 'no-cors', credentials: 'omit', cache: 'no-store' }).then(null, function () { return null; }); });
+        if (p.warm.length) set(WARM_KEY, JSON.stringify(w), 'local');
+      } catch (e) { /* ช่วยให้เร็วเท่านั้น พังก็ไม่กระทบแอป */ }
+    };
+    var later = function () { setTimeout(function () { if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 4000 }); else run(); }, 1500); };
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+  }
+  function rcKey(app) { var s = session(); return s && isApp(app) ? RC_PREFIX + app + '_' + tokTag(s.token) : ''; }
+  function cacheResume(app, r) {
+    var k = rcKey(app); if (!k || !r || r.ok === false || typeof r !== 'object') return false;
+    var st = store('local'); try { if (st) Object.keys(st).forEach(function (n) { if (n.indexOf(RC_PREFIX + app + '_') === 0 && n !== k) st.removeItem(n); }); } catch (e) { /* ข้าม */ }
+    set(k, JSON.stringify({ at: Date.now(), r: r }), 'local'); return true;
+  }
+  function cachedResume(app) { var k = rcKey(app), d = k ? jget(k) : null, now = Date.now(); return d && d.r && now >= d.at && now - d.at < RC_MS ? d.r : null; }
+  /** รายการล่าสุดของแท็บนี้ (sessionStorage) · ทีมต้องตัดเบอร์โทรและข้อมูลลับออกก่อนส่งเข้ามา · ใหญ่เกิน 300 KB ไม่เก็บ */
+  function lsKey(app, name) { var s = session(), n = String(name || '').replace(/[^\w-]/g, ''); return s && isApp(app) && n ? LS_PREFIX + app + '_' + n + '_' + tokTag(s.token) : ''; }
+  function cacheList(app, name, data) { var k = lsKey(app, name), j; if (!k) return false; try { j = JSON.stringify({ at: Date.now(), d: data }); } catch (e) { return false; } if (j.length > LS_MAX) return false; set(k, j, 'session'); return true; }
+  function cachedList(app, name) { var k = lsKey(app, name), d = k ? jget(k, 'session') : null; return d && d.hasOwnProperty('d') ? { at: d.at, data: d.d } : null; }
   function appsCss() { if (document.getElementById('kidc-apps-css')) return; var st = document.createElement('style'); st.id = 'kidc-apps-css'; st.textContent = APPS_CSS; document.head.appendChild(st); }
   var appsReady = false;
   function appsInstall() {
@@ -2665,7 +2744,7 @@ var KIDC = (function () {
     scan(); if (typeof MutationObserver !== 'undefined') new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
   }
   /** ปุ่มเมนูในแถบหัวของแต่ละแอป: แอปในระบบ KPS + แจ้งปัญหา รวมเป็นเมนูเดียว (ผู้ใช้ 2026-12-02) · menuButtonHtml ที่วางต่อกันถูกซ่อนด้วย CSS */
-  function appButtonHtml(current) { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-apps="' + String(current).replace(/[^A-Z]/g, '') + '" aria-label="เมนู แอปในระบบ KPS และแจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
+  function appButtonHtml(current) { appsInstall(); speedUp(String(current || '')); return '<button type="button" class="kidc-appbtn" data-kidc-apps="' + String(current).replace(/[^A-Z]/g, '') + '" aria-label="เมนู แอปในระบบ KPS และแจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
   function appMenu(current) { openMenu(current); }
   /* ---- เมนูแอป: แจ้งปัญหา · เวอร์ชัน (DEV กด 5 ครั้ง) · แผง DEV — ทุกแอปใช้ชุดเดียวกัน (KPS-ID เป็นตัวนำ) ----
    * แอปเรียก KIDC.setup({ app, version, mode, user(), issue(rec), devData(), issueSet(id, status), showApp }) แล้ววาง KIDC.menuButtonHtml() ในหัวแถบ */
@@ -2681,7 +2760,7 @@ var KIDC = (function () {
     b.querySelector('.kidc-x').onclick = close; document.addEventListener('keydown', key); document.body.appendChild(b);
     return { el: b, q: function (s) { return b.querySelector(s); }, body: function (h) { b.querySelector('.kidc-body').innerHTML = h; }, close: close };
   }
-  function setup(cfg) { CFG = cfg; appsInstall(); }
+  function setup(cfg) { CFG = cfg; appsInstall(); speedUp(cfg && cfg.app); }
   function menuButtonHtml() { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-menu aria-label="เมนู แจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
   function openMenu(current) {
     var app = (CFG && CFG.app) || current || '';
@@ -2764,7 +2843,8 @@ var KIDC = (function () {
     goLogin: function (from) { go('ID', 'login', from); }, goRegister: function (from) { go('ID', 'register', from); }, goAccount: function (from) { go('ID', 'account', from); }, goAdmin: function () { go('ID', 'admin', ''); },
     returnUrl: returnUrl, takeReturn: takeReturn, peekReturn: peekReturn, demoServer: demoServer, demoReady: demoReady,
     appLinks: appLinks, appButtonHtml: appButtonHtml, appMenu: appMenu, setGuest: setGuest, isGuest: isGuest, goGuest: goGuest,
-    setup: setup, menuButtonHtml: menuButtonHtml, openMenu: openMenu, devEnter: devEnter, bkkTime: bkkTime, noteUser: noteUser, issueForm: function () { issueForm(); }
+    setup: setup, menuButtonHtml: menuButtonHtml, openMenu: openMenu, devEnter: devEnter, bkkTime: bkkTime, noteUser: noteUser, issueForm: function () { issueForm(); },
+    speedPlan: speedPlan, speedUp: speedUp, noteApi: noteApi, knownApis: knownApis, learnApis: learnApis, cacheResume: cacheResume, cachedResume: cachedResume, cacheList: cacheList, cachedList: cachedList
   };
 })();
 /* ปุ่มเมนูเดียวบนหัวแถบ (KPS-MAIN 2026-12-02): เมนูกลาง KIDC = แอปตามฐานะ · แจ้งปัญหา ด้านนิรภัย / การใช้งาน · เวอร์ชัน (DEV แตะ 5 ครั้ง) */
@@ -2858,7 +2938,8 @@ async function sync(full) {
     if (d.idMode) S.idMode = d.idMode; /* ระบบบัญชี (central / local) มากับ getData — เปิดหน้าไม่ต้องรอ bootstrap */
     /* ผู้ใช้ก่อนเขียนแคช: เปิดหน้าด้วยโทเค็นที่ยังไม่รู้ว่าเป็นใคร แคชต้องอยู่ใต้ชื่อคนนั้น ไม่ใช่ของผู้ไม่ลงชื่อ */
     if (d.me) { S.user = d.me; S.perms = d.me.perms || S.perms;
-      if (S.device && S.device.kind === 'user') { const me = deviceMe(d.me); const now = loadDevice(); if ((JSON.stringify(me) !== JSON.stringify(S.device.me || null) || S.device.idMode !== S.idMode) && now && now.token === S.token) saveDevice(Object.assign({}, S.device, { me, idMode: S.idMode })); } }
+      if (S.device && S.device.kind === 'user') { const me = deviceMe(d.me); const now = loadDevice(); if ((JSON.stringify(me) !== JSON.stringify(S.device.me || null) || S.device.idMode !== S.idMode) && now && now.token === S.token) saveDevice(Object.assign({}, S.device, { me, idMode: S.idMode })); }
+      kidRemember(d.me); }
     if (d.full || d.rows.length || (d.deleted && d.deleted.length)) saveReportCache();
     if (d.users) { setUsers(d.users); S.photoRevs = d.photoRevs || {}; S.badgeRetired = d.badgeRetired || {}; }
     if (d.config) S.cfg = W.mergeConfig(d.config);
@@ -2869,9 +2950,11 @@ async function sync(full) {
     /* ไม่มีอะไรเปลี่ยนจากเซิร์ฟเวอร์ และยังวัน / ช่วงบินเดิม → ไม่ต้องสร้างดัชนีและวาดกราฟใหม่ทุกโพล */
     const now = bkk(), sig = JSON.stringify([d.alerts, d.photoIds, d.config, d.thr, d.thrVer, d.me, S.surveys, now.date, W.windowOf(now.time)]);
     if (d.full || d.rows.length || (d.deleted && d.deleted.length) || d.users || sig !== S.sig) { S.sig = sig; dataChanged(); } else { renderStatus(); renderToday(); }
+    S.loadErr = false;
     updateUserUi(); checkAlerts(); maybeTutorial();
+    if (S.wantView && isUser()) { const w = S.wantView; S.wantView = ''; if (S.view !== w && canView(w)) go(w); } /* เปิดลิงก์หน้าเฉพาะสมาชิกระหว่างรอหลังบ้าน = ไปหน้านั้นเมื่อรู้ว่าเป็นใคร */
     setSyncUi('ok');
-  } catch (e) { if (S.token === tk) setSyncUi('err', e.message); else stale = true; }
+  } catch (e) { if (S.token === tk) { setSyncUi('err', e.message); if (!S.loaded && !S.loadErr) { S.loadErr = true; renderFeed(); if (S.view === 'log') renderLog(); } } else stale = true; }
   finally { syncing = false; if (stale) sync(true); }
 }
 function checkRelease(rel) {
@@ -2886,6 +2969,7 @@ function dataChanged() { S.idx = W.buildIndex(S.reports, S.surveys); S.counts = 
 function setSyncUi(st, msg) {
   const lbl = API.mode === 'demo' ? 'โหมดสาธิต' : 'ออนไลน์';
   $('#stSyncLbl').textContent = lbl;
+  if (st === 'busy' && !S.lastSync) $('#stSync').textContent = 'กำลังอัปเดต…';
   if (st === 'ok') $('#stSync').textContent = 'อัปเดต ' + bkk().time + ' น.';
   if (st === 'err') { $('#stSync').textContent = 'เชื่อมต่อขัดข้อง'; toast(msg || 'เชื่อมต่อขัดข้อง', 'bad'); }
 }
@@ -2959,7 +3043,7 @@ function bindAvatarZoom() {
       const uid = a.dataset.pu, p = PHOTOS[uid];
       if (!p || !p.data) return;
       avFired = true; openImageLightbox(p.data, S.users[uid] ? W.shortName(S.users[uid]) : '');
-      try { navigator.vibrate && navigator.vibrate(15); } catch (x) { }
+      buzz(15);
     }, 450);
   };
   const stop = () => clearTimeout(avTimer);
@@ -2972,7 +3056,7 @@ function bindLongPress(root) {
   root.addEventListener('pointerdown', e => {
     const ph = e.target.closest('[data-zoom]'); if (!ph || !ph.dataset.zoom) return;
     lpFired = false; clearTimeout(lpTimer);
-    lpTimer = setTimeout(() => { lpFired = true; openLightbox(ph.dataset.zoom, ph.dataset.cap || ''); try { navigator.vibrate && navigator.vibrate(15); } catch (x) { } }, 420);
+    lpTimer = setTimeout(() => { lpFired = true; openLightbox(ph.dataset.zoom, ph.dataset.cap || ''); buzz(15); }, 420);
   });
   const end = () => { clearTimeout(lpTimer); if (lpFired && !$('#lightbox').dataset.sticky) closeLightbox(); };
   ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, end));
@@ -3187,6 +3271,7 @@ function twySvg() {
     <text x="8" y="244" font-size="10" fill="#93c5fd">ผังจำลอง ไม่ตามมาตราส่วน</text></svg>`;
 }
 
+let FORM_REV = 0; /* นับการแก้ฟอร์ม: คำตอบที่มาช้าหลังปิดหน้าต่างไม่ล้างใบใหม่ที่กำลังกรอก */
 /** ส่งใหม่หลังคำตอบหาย = cid เดิม หลังบ้านจึงไม่บันทึกซ้ำ · เนื้อหา / บัญชี / รูปเปลี่ยน หรือเกิน 1 ชม. = รายงานใหม่ */
 let SENDING = null;
 function sendCid(report) {
@@ -3217,6 +3302,7 @@ function surveyNone() {
   };
 }
 function confirmReport() {
+  if (waitUser()) { if (!syncing) sync(); return toast('กำลังโหลดข้อมูลบัญชี — รอสักครู่แล้วกดส่งอีกครั้ง (รายงานยังไม่ถูกส่ง)', 'bad'); } /* ส่งตอนนี้จะกลายเป็นไม่ระบุตัวตน */
   const sp = curSpecies(); if (!sp) return toast('กรุณาเลือกชนิด / ขนาด', 'bad');
   if (F.group === 'TRAIN' && !F.locKey) return toast('กรุณาเลือกพื้นที่การฝึก', 'bad');
   if (F.group === 'AROUND' && F.lat == null) { toast('กรุณาปักหมุดตำแหน่งบนแผนที่', 'bad'); return openMapPicker(); }
@@ -3234,6 +3320,8 @@ function confirmReport() {
       ${F.photo ? `<dt>รูปแนบ</dt><dd><img src="${esc(F.photo)}" alt="" style="max-height:80px;border-radius:8px"></dd>` : ''}
       ${sp.size === 'X' ? '<dt>ALERT</dt><dd><b style="color:#7e22ce">ระดับร้ายแรง — จะแจ้งเตือน ALERT ทันที (ยืนยันอีกขั้นถัดไป)</b></dd>' : ''}
       <dt>ผู้รายงาน</dt><dd>${isUser() ? nameHtml(S.user.id) : 'ไม่ระบุตัวตน'}</dd><dt>คะแนนที่เพิ่ม</dt><dd style="color:var(--bad);font-size:20px">+${fmt(score)}</dd></dl>
+      <p class="hint" id="sendSlow" role="status" hidden>หลังบ้านตอบช้า — รอต่อได้ หรือปิดหน้าต่างนี้ (กลับไปแก้ไข / ✕) ระบบจะแจ้งผลเมื่อส่งเสร็จ · กดส่งซ้ำไม่บันทึกซ้ำ</p>
+      <div class="err" id="sendErr" role="alert"></div>
       <div id="kidDown" class="box" role="alert" hidden><b>KPS-MAIN (บัญชี KPS-ID) ไม่ตอบ — รายงานยังไม่ถูกส่ง</b><p class="hint">กด ยืนยันส่ง เพื่อลองใหม่ หรือส่งใบเดิมแบบไม่ระบุตัวตน (ไม่มีชื่อ ไม่นับยอดรายงานของคุณ) ระบบไม่บันทึกซ้ำ</p><button class="btn" type="button" id="anonSend">ส่งแบบไม่ระบุตัวตน</button></div>`,
     foot: `<button class="btn" type="button" data-close>กลับไปแก้ไข</button><button class="btn pri" type="button" id="okSend">${ic('send')}ยืนยันส่ง</button>`
   });
@@ -3262,6 +3350,10 @@ function confirmReport() {
     let confirm2 = false;
     if (sp.size === 'X') { confirm2 = await confirmAlert(sp, at); if (!confirm2) return; }
     const b = m.q(anon ? '#anonSend' : '#okSend'); busy(b, true, 'กำลังยืนยันอุปกรณ์…');
+    const rev0 = FORM_REV, slowEl = m.q('#sendSlow'), errEl = m.q('#sendErr');
+    errEl.textContent = ''; const slow = setTimeout(() => { slowEl.hidden = false; }, 8000);
+    /* ผลชัดเสมอ: ในหน้าต่าง (ถ้ายังเปิด) + แถบแจ้งเตือน (เผื่อปิดหน้าต่างไปแล้ว) */
+    const fail = msg => { clearTimeout(slow); slowEl.hidden = true; busy(b, false); errEl.textContent = 'ยังไม่ได้ส่ง: ' + msg; toast('ส่งรายงานไม่สำเร็จ: ' + msg, 'bad'); };
     try {
       const pw = await solvePow();
       b.innerHTML = `<svg class="i spin"><use href="#i-sync"/></svg>กำลังบันทึก…`;
@@ -3271,16 +3363,17 @@ function confirmReport() {
       if (when) report.when = when;
       const before = isUser() ? (S.counts[S.user.id] || 0) : 0, beforeDr = isUser() ? (S.drones[S.user.id] || 0) : 0;
       const r = await api('submitReport', { token: anon ? '' : S.token, anonymous: anon || !isUser(), deviceId: deviceId(), pow: pw, human: HT.read(), report, photo: F.photo || '', cid: sendCid(report) });
-      busy(b, false);
+      clearTimeout(slow); slowEl.hidden = true; busy(b, false);
       if (!r.ok && r.code === 'KID' && isUser() && !anon) { m.q('#kidDown').hidden = false; m.q('#kidDown').scrollIntoView({ block: 'nearest' }); return; } /* ฟอร์มและเซสชันอยู่ครบ ไม่ส่งเอง */
-      if (!r.ok) { if (r.code === 'AUTH') { m.close(); forceRelogin(); } return toast(r.error, 'bad'); }
+      if (!r.ok) { if (r.code === 'AUTH') { m.close(); forceRelogin(); return; } return fail(r.code === 'TIMEOUT' ? r.error + ' — ยังไม่แน่ใจว่าบันทึกแล้วหรือไม่ กดส่งอีกครั้งได้ ระบบไม่บันทึกซ้ำ' : r.error); }
+      const keep = !m.el.isConnected && FORM_REV !== rev0; /* ปิดหน้าต่างแล้วเริ่มกรอกใบใหม่ระหว่างรอ = ไม่ล้างฟอร์มใบใหม่ */
       SENDING = null; m.close();
       HT.reset();
-      try { navigator.vibrate && navigator.vibrate(30); } catch (x) { }
+      buzz(30);
       const o = rowObj(r.fields, r.row);
       toast('บันทึกรายงานแล้ว +' + fmt(o.score) + ' คะแนน' + (r.photo ? ' · แนบรูปแล้ว' : ''), 'ok');
       if (r.photoError) toast(r.photoError, 'bad');
-      $('#qty').value = 1; F.photo = ''; $('#hazDesc').value = ''; syncForm();
+      if (!keep) { $('#qty').value = 1; F.photo = ''; $('#hazDesc').value = ''; syncForm(); }
       if (!S.reports.some(x => x.id === o.id)) { S.reports.push(o); S.reports.sort(cmpId); }
       if (r.photo) S.photoIds.add(o.id);
       if (r.alert) { S.alerts = S.alerts.filter(a => a.reportId !== r.alert.reportId).concat([r.alert]); S.alertMap = W.alertMap(S.alerts); markAlertSeen(r.alert.reportId); showAlertFx(r.alert, true); }
@@ -3292,7 +3385,7 @@ function confirmReport() {
         updateUserUi();
       }
       setTimeout(() => sync(), 400);
-    } catch (e) { busy(b, false); toast(e.message, 'bad'); }
+    } catch (e) { fail(e.message); }
   };
   m.q('#okSend').onclick = () => doSend(false);
   m.q('#anonSend').onclick = () => doSend(true);
@@ -3326,8 +3419,15 @@ function showAlertFx(a, mine) {
     <p class="what">${esc(a.species || 'สิ่งอันตรายระดับร้ายแรง')}</p><p>${a.time ? 'รายงานเวลา ' + esc(a.time) + ' น. · ' : ''}ปรับสถานการณ์เป็น <b>รุนแรง</b> ทันที</p>
     <p class="wins">${wins.map(w => `<span>${w}</span>`).join('')}</p><button class="btn" type="button">${mine ? 'ส่งแจ้งเตือนแล้ว · ปิด' : 'รับทราบ'}</button></div>`;
   document.body.appendChild(el);
-  el.querySelector('button').onclick = () => el.remove();
-  try { navigator.vibrate && navigator.vibrate([200, 100, 200, 100, 400]); } catch (e) { }
+  fxClose(el, false);
+  buzz([200, 100, 200, 100, 400]);
+}
+/** ปิดแอนิเมชันเต็มจอ: ปุ่ม · Esc · (Badge) แตะพื้นหลัง — ต้องปิดได้เสมอ (ผลเทสต์ AI 2026-12-02) */
+function fxClose(el, back) {
+  const key = e => { if (e.key === 'Escape') close(); }, close = () => { el.remove(); document.removeEventListener('keydown', key); };
+  el.querySelector('button').onclick = close; document.addEventListener('keydown', key);
+  if (back) el.addEventListener('click', e => { if (e.target === el) close(); });
+  return close;
 }
 function checkAlerts() {
   const seen = alertSeen(), now = bkk();
@@ -3532,9 +3632,8 @@ function showLevelUp(b) {
     el.appendChild(c);
   }
   document.body.appendChild(el);
-  const close = () => el.remove();
-  el.querySelector('button').onclick = close; el.onclick = e => { if (e.target === el) close(); };
-  try { navigator.vibrate && navigator.vibrate([40, 60, 40]); } catch (e) { }
+  fxClose(el, true); /* ปุ่ม · แตะพื้นหลัง · Esc */
+  buzz([40, 60, 40]);
 }
 
 
@@ -3589,7 +3688,7 @@ function renderFeed() {
   $('#feed').innerHTML = list.length ? list.map(r => `<li class="${W.isTrue(r.alert) ? 'alertrow' : ''}"><span class="t">${r.date === today ? r.time : W.thDate(r.date)}</span>
     <span><b>${esc(r.species)}</b>${r.category === 'HAZARD' ? ` <span class="tag lv${r.sizeClass}">${W.LEVEL_TH[r.sizeClass] || ''}</span>` : ''}${W.isTrue(r.alert) ? ' <span class="tag lvX">ALERT</span>' : ''} · ${fmt(r.quantity)} ${r.category === 'HAZARD' ? 'ชิ้น/จุด' : 'ตัว'} · ${esc(r.locLabel)}
       ${isUser() && S.photoIds.has(r.id) ? `<button type="button" class="phbtn" data-rph="${esc(r.id)}" aria-label="ดูรูปแนบ">${ic('camera')}</button>` : ''}<br><small class="hint">${nameHtml(r.reporterId)} · ${esc(r.altitude)}</small></span><span class="s">+${fmt(r.score)}</span></li>`).join('')
-    : '<li class="hint">ยังไม่มีรายงาน</li>';
+    : `<li class="hint">${S.loaded ? 'ยังไม่มีรายงาน' : loadingText()}</li>`;
 }
 
 async function viewReportPhoto(reportId, dev) {
@@ -3663,10 +3762,10 @@ function startTutorial() {
   show(); place();
 }
 function updateUserUi() {
-  const u = S.user, logged = isUser();
-  $('#userBtnName').innerHTML = logged ? esc(W.shortName(u)) + badgeOf(u.id) : 'ไม่ได้เข้าสู่ระบบ';
-  $('#userBtn').querySelector('use').setAttribute('href', logged ? '#i-user' : '#i-anon');
-  $('#reporterLine').innerHTML = 'ผู้รายงาน: ' + (logged ? `<b>${esc(W.shortName(u))}</b>${badgeOf(u.id)}` : '<b>ไม่ได้เข้าสู่ระบบ</b> · <a href="#" id="goReg">เข้าสู่ระบบเพื่อรับสิทธิ์เพิ่ม</a>');
+  const u = S.user, logged = isUser(), wait = waitUser();
+  $('#userBtnName').innerHTML = logged ? esc(W.shortName(u)) + badgeOf(u.id) : wait ? 'กำลังโหลด…' : 'ไม่ได้เข้าสู่ระบบ';
+  $('#userBtn').querySelector('use').setAttribute('href', logged || wait ? '#i-user' : '#i-anon');
+  $('#reporterLine').innerHTML = 'ผู้รายงาน: ' + (logged ? `<b>${esc(W.shortName(u))}</b>${badgeOf(u.id)}` : wait ? '<b>กำลังโหลดข้อมูลบัญชี…</b>' : '<b>ไม่ได้เข้าสู่ระบบ</b> · <a href="#" id="goReg">เข้าสู่ระบบเพื่อรับสิทธิ์เพิ่ม</a>');
   const g = $('#goReg'); if (g) g.onclick = e => { e.preventDefault(); showOnboarding(true); };
   $('#anonCard').classList.add('hide');
   $('#surveyBtn').classList.toggle('hide', !logged);
@@ -4119,14 +4218,14 @@ function renderLog() {
   const rows = logRows(), [a, b] = logRange(), show = rows.slice(0, LOG.page * 100);
   const ids = new Set(rows.map(r => r.id)); [...LOG.sel].forEach(i => { if (!ids.has(i)) LOG.sel.delete(i); });
   const tot = rows.reduce((s, r) => s + r.score, 0);
-  $('#logSub').textContent = `${a === b ? W.thDate(a) : W.thDate(a) + ' – ' + W.thDate(b)} · ${fmt(rows.length)} รายการ · คะแนนรวม ${fmt(W.round2(tot))}`;
+  $('#logSub').textContent = !S.loaded ? loadingText() : `${a === b ? W.thDate(a) : W.thDate(a) + ' – ' + W.thDate(b)} · ${fmt(rows.length)} รายการ · คะแนนรวม ${fmt(W.round2(tot))}`;
   $('#logBody').innerHTML = show.length ? show.map(r => {
     const w = W.WINDOWS[W.windowIndex(r.windowId)];
     return `<tr class="${LOG.sel.has(r.id) ? 'sel' : ''}"><td class="delcol"><input type="checkbox" data-sel="${r.id}" ${LOG.sel.has(r.id) ? 'checked' : ''} aria-label="เลือก"></td>
       <td class="nw">${W.thDate(r.date)} ${esc(r.time)}</td><td class="nw">${w ? w.label : 'นอกเวลา'}</td><td>${esc(r.species)}${W.isTrue(r.alert) ? ' <span class="tag lvX">ALERT</span>' : ''}</td><td>${r.category === 'HAZARD' ? `<span class="tag lv${r.sizeClass}">${W.LEVEL_TH[r.sizeClass] || ''}</span>` : (W.SIZE_LABEL[r.sizeClass] || '')}</td>
       <td class="n">${fmt(r.quantity)}</td><td>${esc(r.locLabel)}</td><td class="nw">${esc(r.altitude)}</td><td class="n"><b>${fmt(r.score)}</b></td>
       <td>${r.reporterId ? nameHtml(r.reporterId) : esc(nameOf(r))}</td><td class="delcol"><span class="row" style="gap:4px;flex-wrap:nowrap">${canEditRow(r) ? `<button class="btn sm" type="button" data-edit="${r.id}" aria-label="แก้ไข">${ic('pen')}</button>` : ''}<button class="btn sm dng" type="button" data-del="${r.id}" aria-label="ลบ">${ic('trash')}</button></span></td></tr>`;
-  }).join('') : '<tr><td colspan="11" class="hint" style="text-align:center;padding:24px">ไม่มีรายการในช่วงนี้</td></tr>';
+  }).join('') : `<tr><td colspan="11" class="hint" style="text-align:center;padding:24px">${S.loaded ? 'ไม่มีรายการในช่วงนี้' : loadingText()}</td></tr>`;
   labelStack($('#v-log'));
   $('#logMore').classList.toggle('hide', rows.length <= show.length);
   $('#logAll').checked = rows.length > 0 && rows.every(r => LOG.sel.has(r.id));
@@ -4631,6 +4730,11 @@ function showSettings() {
     <p class="hint">แนะนำให้เปิดใช้งานผ่าน URL ของเว็บแอปโดยตรง (ระบบจะเชื่อมต่อ Google Sheet อัตโนมัติ)</p>` : ''}</div>`;
   /* บัญชีเดิม (local): ทางเข้าบัญชี DEV ของ DGR (ซ่อน) = แตะเลขเวอร์ชัน 5 ครั้ง · บัญชี KPS-ID ใช้เวอร์ชันในเมนูกลาง (KIDC) แทน */
   const ver = S.idMode === 'central' ? '' : `<p class="hint verline" id="verTap">KPS-DGR v${W.VERSION} · schema ${W.SCHEMA}</p>`;
+  if (waitUser()) { /* มีโทเค็นแต่หลังบ้านยังไม่ตอบ: ไม่ใช่ผู้ไม่ลงชื่อ */
+    const m = modal({ title: 'บัญชีของฉัน', body: `<p><b>กำลังโหลดข้อมูลบัญชี…</b></p><p class="hint">เข้าสู่ระบบอยู่แล้ว · รอหลังบ้านตอบสักครู่ (เปิดครั้งแรกของวันอาจใช้เวลา 10–20 วินาที)</p>`,
+      foot: '<button class="btn" type="button" data-close>ปิด</button>' });
+    if (!syncing) sync(); return m;
+  }
   if (!isUser()) {
     const m = modal({ title: 'บัญชีของฉัน', body: `<p>ขณะนี้<b>ไม่ได้เข้าสู่ระบบ</b> (ใช้งานแบบไม่ระบุตัวตน) — รายงาน ดู Report Log 30 วันล่าสุด (ไม่เห็นชื่อ) และข้อมูลสิ่งอันตรายได้ · <b>เข้าสู่ระบบเพื่อรับสิทธิ์เพิ่ม</b>: Dashboard เห็นชื่อใน Report Log สะสม Badge และติดอันดับ Top Reporter</p>
       <div class="row" style="margin-bottom:14px"><button class="btn pri" type="button" id="toReg">เข้าสู่ระบบ / สมัครใช้งาน</button></div>${conn}${ver}` });
@@ -5172,6 +5276,17 @@ function deviceMe(u) {
   const o = {}; ['id', 'gender', 'rank', 'firstName', 'lastName', 'navy', 'nickname', 'role', 'roleVerified', 'spClass', 'pitClass', 'roleOther', 'active', 'badgePick', 'perms', 'tutorial', 'isDev', 'appRole', 'appRoles'].forEach(k => { if (u[k] !== undefined) o[k] = u[k]; });
   return o;
 }
+/** ผล appResume ล่าสุดของโทเค็นนี้ที่ KIDC จำไว้ (localStorage 24 ชม. ผูกกับโทเค็น · ออกจากระบบแล้วลบ) — ใช้เมื่อเครื่องยังไม่มีข้อมูลผู้ใช้ของ DGR */
+function kidCached() {
+  try { const r = KIDC.cachedResume && KIDC.cachedResume('DGR'), u = r && r.user; return u && u.id ? u : null; } catch (e) { return null; }
+}
+let kidRemSig = '';
+/** จำข้อมูลผู้ใช้ (ไม่มีเบอร์ / Line — deviceMe ตัดออกแล้ว) ให้ KIDC เขียนเฉพาะเมื่อเปลี่ยน */
+function kidRemember(me) {
+  if (!me || !me.id || !KIDC.cacheResume) return;
+  const u = deviceMe(me), sig = S.token + '|' + JSON.stringify(u); if (sig === kidRemSig) return;
+  try { if (KIDC.cacheResume('DGR', { ok: true, user: u })) kidRemSig = sig; } catch (e) { }
+}
 async function init() {
   const META_API = ((document.querySelector('meta[name="kps-api"]') || {}).content || '').trim();
   if (typeof google !== 'undefined' && google.script && google.script.run) API.mode = 'gas';
@@ -5180,6 +5295,7 @@ async function init() {
   bindUI(); buildForm();
   document.documentElement.dataset.boot = 'ok'; /* สคริปต์ทำงานแล้ว → ไม่ต้องแสดงแถบแจ้งปัญหา */
   HT = humanTracker($('#reportForm'));
+  ['input', 'click'].forEach(t => $('#reportForm').addEventListener(t, () => { FORM_REV++; }, true));
   loadChart();
   
   API.setReady();
@@ -5190,7 +5306,9 @@ async function init() {
   const quickAnon = S.device && S.device.kind === 'anon';
   if (quickUser) {
     S.token = S.device.token; if (S.device.idMode) S.idMode = S.device.idMode;
-    if (S.device.me && S.device.me.id) { S.user = S.device.me; S.perms = S.device.me.perms || S.perms; }
+    const me = S.device.me && S.device.me.id ? S.device.me : kidCached(); /* จำไว้ในเครื่อง → ชื่อและปุ่มตามสิทธิ์ขึ้นทันที แล้ว getData ยืนยัน / วาดใหม่ */
+    if (me) { S.user = me; S.perms = me.perms || S.perms; }
+    else { const h = (location.hash || '').slice(1); if (h && !ANON_VIEWS.includes(h)) S.wantView = h; }
   } else if (!quickAnon) { /* เครื่องที่ไม่เคยลงชื่อ: หน้าเข้าสู่ระบบต้องรู้ระบบบัญชีก่อน */
     const b = await loadBootstrap();
     if (!b.ok) { setSyncUi('err', b.error); $('#userBtnName').textContent = 'เชื่อมต่อไม่ได้'; return; }
@@ -5209,6 +5327,6 @@ init().catch(e => { console.error(e); window.__bootShow((e && e.message) || e); 
 }
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.5';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.6';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
