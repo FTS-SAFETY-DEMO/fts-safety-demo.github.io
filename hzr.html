@@ -247,7 +247,7 @@ button.slbox{cursor:zoom-in}
 .sl .st{display:grid;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
 .sl img{object-fit:contain}
 .sl table{border-collapse:collapse;table-layout:fixed}
-.sl td{border:1px solid #bfd7ee;padding:2px 10px;height:48px}
+.sl td{border:1px solid #fff;padding:2px 10px;white-space:pre-wrap;overflow:hidden}
 .psf{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));z-index:2;display:grid;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
 #psB{display:block}
 #psB>*+*{margin-top:14px}
@@ -582,6 +582,7 @@ var HZR = (function () {
   /* ---------- rules: validation, topic search, period, Telegram text ---------- */
   function clean(s, max) { return String(s == null ? '' : s).replace(/[<>"`\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, max || 80); }
   function cleanLong(s, max) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max); }
+  var PHONE_RE = /^0\d{8,9}$/;
   function phoneOf(s) { return String(s || '').replace(/[^0-9-]/g, '').slice(0, 20); }
   function addDaysIso(iso, n) { var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function isoOk(d) { var t = /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + 'T00:00:00Z') : NaN; return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === d; }
@@ -603,7 +604,7 @@ var HZR = (function () {
     else if (r.date < addDaysIso(today, -365)) e.date = 'วันที่ย้อนหลังได้ไม่เกิน 1 ปี';
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)) e.time = 'ระบุเวลา (00:00–23:59)';
     if (r.p1.name.length < 2) e.p1 = r.kind === 'AIR' ? 'ระบุผู้ทำการบิน 1' : 'ระบุผู้รายงาน';
-    if (guest && !/^0\d{8,9}$/.test(r.p1.phone.replace(/-/g, ''))) e.phone = 'กรอกเบอร์โทรของผู้รายงาน (เช่น 0812345678)';
+    if (guest && !PHONE_RE.test(r.p1.phone.replace(/-/g, ''))) e.phone = 'กรอกเบอร์โทรของผู้รายงาน (เช่น 0812345678)';
     if (r.kind === 'AIR') {
       if (!r.solo && r.p2.name.length < 2) e.p2 = 'ระบุผู้ทำการบิน 2 / คบ. หรือเลือกบินเดี่ยว';
       if (r.solo) r.p2 = person({});
@@ -803,11 +804,11 @@ var KIDC = (function () {
   var TRIAL = { ID: 'id.html', DGR: 'dgr.html', HZR: 'hzr.html', CONT: 'cont.html', FSO: 'fso.html' };
   /* ปุ่มสลับแอป (ทุกแอปใช้ชุดเดียวกัน) */
   var APPS = [
+    { app: 'ID', name: 'KPS-MAIN', desc: 'ศูนย์กลางแอป · บัญชี KPS-ID', color: '#0369a1' },
     { app: 'HZR', name: 'KPS-HZR', desc: 'Hazard Report · รายงานอันตราย', color: '#dc2626' },
     { app: 'DGR', name: 'KPS-DGR', desc: 'รายงานนก สัตว์ สิ่งอันตราย', color: '#0284c7' },
     { app: 'CONT', name: 'KPS-CONT', desc: 'Controller / RSU · ตรวจสนามบิน', color: '#16a34a' },
-    { app: 'FSO', name: 'KPS-FSO', desc: 'นภบ. · ข้อขัดข้อง คำร้อง Dashboard', color: '#ea580c' },
-    { app: 'ID', name: 'KPS-MAIN', desc: 'ศูนย์กลางแอป · บัญชี KPS-ID', color: '#0369a1' }
+    { app: 'FSO', name: 'KPS-FSO', desc: 'นภบ. · ข้อขัดข้อง Dashboard เครื่องมือ นภบ.', color: '#ea580c' }
   ];
   var APPS_CSS = '.kidc-appbtn{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}' +
     '.kidc-appbtn svg{width:18px;height:18px;fill:currentColor}' +
@@ -837,7 +838,12 @@ var KIDC = (function () {
     '.kidc-iss{border:1px solid var(--line,#d5e2ee);border-radius:12px;padding:10px 12px;display:grid;gap:6px;background:var(--card2,#f3f7fb);font-size:14px}' +
     '.kidc-pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:var(--chip,#e0f0fb);color:var(--chipInk,#0c4a6e);margin-right:4px}' +
     '.kidc-pill.u{background:#fee2e2;color:#b91c1c}.kidc-pill.d{background:#dcfce7;color:#15803d}' +
-    '.kidc-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.kidc-kv dt{color:var(--mute,#56708a)}.kidc-kv dd{margin:0}';
+    '.kidc-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.kidc-kv dt{color:var(--mute,#56708a)}.kidc-kv dd{margin:0}' +
+    '.kidc-appbtn[data-kidc-apps]+.kidc-appbtn[data-kidc-menu]{display:none}' +
+    '.kidc-h{font-size:13px;font-weight:600;color:var(--mute,#56708a);margin:4px 2px 0}.kidc-list{display:grid;gap:6px}' +
+    '.kidc-app{display:grid;grid-template-columns:8px 1fr auto;gap:12px;align-items:center;padding:10px 12px 10px 0;border:1px solid var(--line,#d5e2ee);border-radius:12px;text-decoration:none;color:inherit;min-height:56px;overflow:hidden;background:var(--card,#fff)}' +
+    '.kidc-app[aria-current]{background:var(--card2,#f3f7fb)}.kidc-app .bar{align-self:stretch;border-radius:0 4px 4px 0}.kidc-app b{display:block;font-weight:600;font-size:15px}.kidc-app small{display:block;color:var(--mute,#56708a);font-size:12.5px}.kidc-app .here{font-size:12px;color:var(--mute,#56708a)}' +
+    '.kidc-pw{position:relative;display:block}.kidc-pw>input{width:100%;padding-right:46px!important}.kidc-eye{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:40px;border:0;background:none;color:var(--mute,#56708a);cursor:pointer;display:grid;place-items:center;padding:0}.kidc-eye svg{width:20px;height:20px}';
   var MENU_ICON = '<svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="3" width="14" height="2" rx="1"/><rect x="2" y="8" width="14" height="2" rx="1"/><rect x="2" y="13" width="14" height="2" rx="1"/></svg>';
   var APP_ICON = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="3" cy="3" r="2"/><circle cx="9" cy="3" r="2"/><circle cx="15" cy="3" r="2"/><circle cx="3" cy="9" r="2"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="9" r="2"/><circle cx="3" cy="15" r="2"/><circle cx="9" cy="15" r="2"/><circle cx="15" cy="15" r="2"/></svg>';
   var mem = {};
@@ -910,42 +916,62 @@ var KIDC = (function () {
     });
   }
   /* แถบเมนูของ KPS-FSO ใช้ร่วมกัน 2 หน้า: fso (ยื่นเรื่อง / กล่องข้อความ) และ HZR ในโหมด FSO (Dashboard / Report Log) */
-  var FSO_TABS = [['send', 'ยื่นเรื่อง', 'FSO', '#send'], ['inbox', 'กล่องข้อความ', 'FSO', '#inbox'], ['dash', 'Dashboard', 'HZR', '#fso'], ['log', 'Report Log', 'HZR', '#fso-log']];
-  /** access = นภบ. / ผช.นภบ. / DEV (คนอื่นเห็นเฉพาะยื่นเรื่อง) */
+  var FSO_TABS = [['inbox', 'กล่องข้อความ', 'FSO', '#inbox'], ['tools', 'เครื่องมือ นภบ.', 'FSO', '#tools'], ['dash', 'Dashboard', 'HZR', '#fso'], ['log', 'Report Log', 'HZR', '#fso-log']];
+  /** access = นภบ. / ผช.นภบ. / DEV · คนอื่นไม่เห็นแท็บ (หน้าแอปแสดงว่าไม่มีสิทธิ์เอง) */
   function fsoAccess(u) { var r = u ? (u.appRole || (u.appRoles || {}).HZR || '') : ''; return !!u && (!!u.isDev || r === 'นภบ.' || r === 'ผช.นภบ.'); }
   function fsoTabsHtml(cur, access, badge) {
-    return FSO_TABS.filter(function (t) { return access || t[0] === 'send'; }).map(function (t) { return '<button type="button" role="tab" data-fso="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + t[1] + (t[0] === 'inbox' && badge ? ' <i class="fsob">' + badge + '</i>' : '') + '</button>'; }).join('');
+    if (!access) return '';
+    return FSO_TABS.map(function (t) { return '<button type="button" role="tab" data-fso="' + t[0] + '" aria-selected="' + (cur === t[0]) + '">' + t[1] + (t[0] === 'inbox' && badge ? ' <i class="fsob">' + badge + '</i>' : '') + '</button>'; }).join('');
   }
   function fsoGo(id) { var t = FSO_TABS.filter(function (x) { return x[0] === id; })[0]; if (t) location.href = url(t[2]) + t[3]; }
-  function appLinks(current) { return APPS.map(function (a) { return { app: a.app, name: a.name, desc: a.desc, color: a.color, url: url(a.app), current: a.app === current }; }); }
+  /* ผู้ใช้ 2026-12-02: FSO เห็นเฉพาะ ผช.นภบ. / นภบ. / DEV · OTHER, ATC และไม่ระบุตัวตน เห็นแค่ MAIN HZR DGR (+ แจ้งปัญหา) · หลังบ้านของแต่ละแอปยังตรวจสิทธิ์เอง ตรงนี้แค่ซ่อนเมนู
+   * KPS-MAIN จดฐานะของบัญชีที่ลงชื่อไว้ (noteUser) ให้แอปที่ไม่รู้ฐานะเอง (เช่น DGR) ใช้ · ผูกกับ token จึงเปลี่ยนบัญชีแล้วไม่ใช้ของเก่า */
+  var VIEW_KEY = 'kpsid_view';
+  function tokTag(t) { var h = 5381; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) % 2147483647; return h.toString(36); }
+  function viewOf(u) {
+    if (!u || typeof u !== 'object') return null;
+    var r = String(u.role || ''), known = u.isDev || /^(IP|SP|ATC|OTHER)$/.test(r) || fsoAccess(u);
+    return known ? { cont: !!u.isDev || r === 'IP' || r === 'SP' || (u.appRoles || {}).CONT === 'หน.ผู้ควบคุม', fso: fsoAccess(u) } : null;
+  }
+  function noteUser(u) { var s = session(), v = viewOf(u); if (s && v) set(VIEW_KEY, JSON.stringify({ t: tokTag(s.token), cont: v.cont, fso: v.fso }), 'local'); }
+  function appView() {
+    var v = viewOf(CFG && CFG.user ? CFG.user() : null), s = session();
+    if (v) { if (CFG && CFG.app === 'ID') noteUser(CFG.user()); return v; }
+    if (!s) return { cont: false, fso: false }; /* ไม่ระบุตัวตน: MAIN HZR DGR เท่านั้น (ผู้ใช้ 2026-12-02) */
+    try { var h = JSON.parse(get(VIEW_KEY, 'local') || 'null'); if (h && h.t === tokTag(s.token)) return { cont: !!h.cont, fso: !!h.fso }; } catch (e) { /* ไม่มีบันทึก */ }
+    return { cont: false, fso: false };
+  }
+  function appLinks(current, all) {
+    var v = all ? { cont: true, fso: true } : appView();
+    return APPS.filter(function (a) { return a.app === current || (a.app !== 'CONT' || v.cont) && (a.app !== 'FSO' || v.fso); })
+      .map(function (a) { return { app: a.app, name: a.name, desc: a.desc, color: a.color, url: url(a.app), current: a.app === current }; });
+  }
   function appsCss() { if (document.getElementById('kidc-apps-css')) return; var st = document.createElement('style'); st.id = 'kidc-apps-css'; st.textContent = APPS_CSS; document.head.appendChild(st); }
   var appsReady = false;
   function appsInstall() {
     if (appsReady || typeof document === 'undefined') return; appsReady = true; appsCss(); watchSession();
-    if (document.body) simBar(); else document.addEventListener('DOMContentLoaded', simBar);
+    if (document.body) { simBar(); eyes(); } else document.addEventListener('DOMContentLoaded', function () { simBar(); eyes(); });
     document.addEventListener('click', function (e) {
-      var el = e.target && e.target.closest ? e.target.closest('[data-kidc-apps]') : null; if (el) appMenu(el.getAttribute('data-kidc-apps'));
-      var mn = e.target && e.target.closest ? e.target.closest('[data-kidc-menu]') : null; if (mn) openMenu();
+      var el = e.target && e.target.closest ? e.target.closest('[data-kidc-apps],[data-kidc-menu]') : null; if (el) openMenu(el.getAttribute('data-kidc-apps') || '');
     });
   }
-  /** ปุ่มสลับแอปสำหรับแถบหัวของแต่ละแอป (current = DGR / HZR / CONT / ID) */
-  function appButtonHtml(current) { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-apps="' + String(current).replace(/[^A-Z]/g, '') + '" aria-label="สลับไปแอปอื่น" title="แอปอื่น">' + APP_ICON + '</button>'; }
-  function appMenu(current) {
-    appsCss();
-    var old = document.querySelector('.kidc-back'); if (old) old.parentNode.removeChild(old);
-    var esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    var b = document.createElement('div'); b.className = 'kidc-back';
-    b.innerHTML = '<nav class="kidc-apps" aria-label="แอปในระบบ KPS"><h2>แอปในระบบ KPS</h2>' + appLinks(current).map(function (a) {
-      return '<a href="' + esc(a.url) + '"' + (a.current ? ' aria-current="page"' : '') + '><span class="bar" style="background:' + a.color + '"></span><span><b>' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small></span>' + (a.current ? '<span class="here">อยู่ที่นี่</span>' : '') + '</a>';
-    }).join('') + '</nav>';
-    function close() { document.removeEventListener('keydown', key); if (b.parentNode) b.parentNode.removeChild(b); }
-    function key(e) { if (e.key === 'Escape') close(); }
-    b.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a'); if (e.target === b) close(); else if (a && a.getAttribute('aria-current')) { e.preventDefault(); close(); } });
-    document.addEventListener('keydown', key);
-    document.body.appendChild(b);
-    var first = b.querySelector('a:not([aria-current])'); if (first) first.focus();
+  /* ปุ่ม 👁 ดูรหัสในทุกช่องรหัสผ่านของทุกแอป (ผู้ใช้ 2026-12-02) */
+  var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function eye1(inp) {
+    if (inp.getAttribute('data-kidc-eye') || !inp.parentNode) return; inp.setAttribute('data-kidc-eye', '1');
+    var w = document.createElement('span'); w.className = 'kidc-pw'; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'kidc-eye'; b.setAttribute('aria-label', 'แสดงรหัส'); b.innerHTML = EYE; w.appendChild(b);
+    b.addEventListener('click', function () { var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; b.setAttribute('aria-label', show ? 'ซ่อนรหัส' : 'แสดงรหัส'); });
   }
-  /* ---- เมนูแอป: แจ้งปัญหา · เวอร์ชัน (DEV กด 5 ครั้ง) · แผงผู้พัฒนา — ทุกแอปใช้ชุดเดียวกัน (KPS-ID เป็นตัวนำ) ----
+  function eyes() {
+    var scan = function () { Array.prototype.forEach.call(document.querySelectorAll('input[type=password]:not([data-kidc-eye])'), eye1); };
+    scan(); if (typeof MutationObserver !== 'undefined') new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  }
+  /** ปุ่มเมนูในแถบหัวของแต่ละแอป: แอปในระบบ KPS + แจ้งปัญหา รวมเป็นเมนูเดียว (ผู้ใช้ 2026-12-02) · menuButtonHtml ที่วางต่อกันถูกซ่อนด้วย CSS */
+  function appButtonHtml(current) { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-apps="' + String(current).replace(/[^A-Z]/g, '') + '" aria-label="เมนู แอปในระบบ KPS และแจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
+  function appMenu(current) { openMenu(current); }
+  /* ---- เมนูแอป: แจ้งปัญหา · เวอร์ชัน (DEV กด 5 ครั้ง) · แผง DEV — ทุกแอปใช้ชุดเดียวกัน (KPS-ID เป็นตัวนำ) ----
    * แอปเรียก KIDC.setup({ app, version, mode, user(), issue(rec), devData(), issueSet(id, status), showApp }) แล้ววาง KIDC.menuButtonHtml() ในหัวแถบ */
   var CFG = null;
   function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -961,15 +987,23 @@ var KIDC = (function () {
   }
   function setup(cfg) { CFG = cfg; appsInstall(); }
   function menuButtonHtml() { appsInstall(); return '<button type="button" class="kidc-appbtn" data-kidc-menu aria-label="เมนู แจ้งปัญหา" title="เมนู">' + MENU_ICON + '</button>'; }
-  function openMenu() {
-    if (!CFG) return;
-    var m = sheet('เมนู', '<div style="display:grid;gap:8px">' +
-      '<button type="button" class="kidc-item" id="kmIss">🛠️ แจ้งปัญหาการใช้งาน</button>' +
-      (CFG.app !== 'ID' ? '<a class="kidc-item" href="' + esc2(url('ID')) + '">🏠 ไปหน้าหลัก KPS-MAIN</a>' : '') +
-      '</div><p class="kidc-ver" id="kmVer">' + esc2(appName(CFG.app) + ' v' + CFG.version) + (CFG.mode === 'demo' ? ' · โหมดสาธิต' : '') + '</p>');
-    m.q('#kmIss').onclick = function () { m.close(); issueForm(); };
-    var n = 0, t = 0;
-    m.q('#kmVer').onclick = function () { n++; clearTimeout(t); t = setTimeout(function () { n = 0; }, 3000); if (n >= 5) { n = 0; m.close(); devEnter(); } };
+  function openMenu(current) {
+    var app = (CFG && CFG.app) || current || '';
+    var apps = appLinks(app).map(function (a) {
+      return '<a class="kidc-app" href="' + esc2(a.url) + '"' + (a.current ? ' aria-current="page"' : '') + '><span class="bar" style="background:' + a.color + '"></span><span><b>' + esc2(a.name) + '</b><small>' +
+        (a.current && CFG ? esc2('v' + CFG.version + (CFG.mode === 'demo' ? ' · โหมดสาธิต' : '')) : esc2(a.desc)) + '</small></span>' + (a.current ? '<span class="here">อยู่ที่นี่</span>' : '') + '</a>';
+    }).join('');
+    var m = sheet('เมนู', '<div style="display:grid;gap:10px"><h3 class="kidc-h">แอปในระบบ KPS</h3><nav class="kidc-list" aria-label="แอปในระบบ KPS">' + apps + '</nav>' +
+      '<h3 class="kidc-h">แจ้งปัญหา</h3><div class="kidc-list">' +
+      '<button type="button" class="kidc-item" id="kmSafe">🛡️ แจ้งปัญหาด้านนิรภัย <small style="color:var(--mute,#56708a)">ถึง นภบ.</small></button>' +
+      '<button type="button" class="kidc-item" id="kmIss">🛠️ แจ้งปัญหาการใช้งาน <small style="color:var(--mute,#56708a)">ถึง DEV</small></button></div></div>' +
+      (CFG ? '<p class="kidc-ver" id="kmVer">' + esc2(appName(app) + ' v' + CFG.version) + '</p>' : ''));
+    m.el.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[aria-current]'); if (a) { e.preventDefault(); m.close(); } });
+    m.q('#kmSafe').onclick = function () { m.close(); if (app === 'ID') location.hash = 'safety'; else go('ID', 'safety', app); };
+    m.q('#kmIss').onclick = function () { m.close(); if (CFG && CFG.issue) issueForm(); else go('ID', 'issue', app); };
+    var v = m.q('#kmVer'), n = 0, t = 0;
+    if (v) v.onclick = function () { n++; clearTimeout(t); t = setTimeout(function () { n = 0; }, 3000); if (n >= 5) { n = 0; m.close(); devEnter(); } };
+    var first = m.el.querySelector('.kidc-app:not([aria-current])'); if (first) first.focus();
   }
   function appName(a) { var x = APPS.filter(function (o) { return o.app === a; })[0]; return x ? x.name : a; }
   function issueForm() {
@@ -977,7 +1011,7 @@ var KIDC = (function () {
       '<div class="kidc-f"><label for="kiC">หมวด</label><select id="kiC"><option>การแสดงผล / หน้าจอ</option><option>การบันทึก / ส่งข้อมูล</option><option>บัญชี / สิทธิ์</option><option>ความเร็ว / ค้าง</option><option>อื่น ๆ</option></select></div>' +
       '<div class="kidc-f"><label for="kiS">ความเร่งด่วน</label><select id="kiS"><option>ปกติ</option><option>สำคัญ</option><option>เร่งด่วน กระทบหน้างาน</option></select></div>' +
       '<div class="kidc-f"><label for="kiT">อาการที่พบ</label><textarea id="kiT" maxlength="2000" placeholder="ทำอะไรอยู่ เกิดอะไรขึ้น ข้อความที่เห็น"></textarea></div>' +
-      '<p class="kidc-hint">แนบชื่อแอป เวอร์ชัน หน้าที่เปิดอยู่ และขนาดจอให้อัตโนมัติ · ผู้พัฒนาเห็นที่แผงผู้พัฒนา</p><div class="kidc-err" id="kiE"></div>' +
+      '<p class="kidc-hint">แนบชื่อแอป เวอร์ชัน หน้าที่เปิดอยู่ และขนาดจอให้อัตโนมัติ · DEV เห็นที่แผง DEV</p><div class="kidc-err" id="kiE"></div>' +
       '<button type="submit" class="kidc-btn kidc-pri" id="kiGo">ส่งเรื่อง</button></form>');
     m.q('#kiF').onsubmit = function (e) {
       e.preventDefault();
@@ -986,7 +1020,7 @@ var KIDC = (function () {
         meta: { ver: CFG.version, tab: (location.hash || '').slice(1) || (CFG.tab ? CFG.tab() : ''), ua: navigator.userAgent.slice(0, 150), screen: innerWidth + 'x' + innerHeight, mode: CFG.mode || '' } };
       Promise.resolve(CFG.issue(rec)).then(function (r) {
         if (!r || !r.ok) { b.disabled = false; m.q('#kiE').textContent = (r && r.error) || 'ส่งไม่สำเร็จ'; return; }
-        m.body('<p>ส่งเรื่องแล้ว ขอบคุณที่แจ้ง · ผู้พัฒนาจะตรวจสอบโดยเร็ว</p><button type="button" class="kidc-btn" id="kiOk">ปิด</button>');
+        m.body('<p>ส่งเรื่องแล้ว ขอบคุณที่แจ้ง · DEV จะตรวจสอบโดยเร็ว</p><button type="button" class="kidc-btn" id="kiOk">ปิด</button>');
         m.q('#kiOk').onclick = m.close;
       });
     };
@@ -994,7 +1028,7 @@ var KIDC = (function () {
   function devEnter() {
     var u = CFG.user ? CFG.user() : null;
     if (u && u.isDev) return devPanel();
-    var m = sheet('เปลี่ยนเป็นโหมด DEV', '<p>แผงผู้พัฒนาเปิดได้เฉพาะบัญชี DEV ของ KPS-ID (เข้าได้ทางเดียวคือลงชื่อที่ KPS-MAIN)</p>' +
+    var m = sheet('เปลี่ยนเป็นโหมด DEV', '<p>แผง DEV เปิดได้เฉพาะบัญชี DEV ของ KPS-ID (เข้าได้ทางเดียวคือลงชื่อที่ KPS-MAIN)</p>' +
       '<p class="kidc-hint">' + (u ? 'บัญชีที่ลงชื่ออยู่ไม่ใช่ DEV — สลับบัญชีที่ KPS-MAIN' : 'ลงชื่อด้วยบัญชี DEV แล้วระบบพากลับมาที่แอปนี้') + '</p>' +
       '<div class="kidc-row"><button type="button" class="kidc-btn kidc-pri" id="kdGo">' + (u ? 'สลับบัญชีที่ KPS-MAIN' : 'ลงชื่อด้วยบัญชี DEV') + '</button></div>');
     m.q('#kdGo').onclick = function () { if (CFG.app === 'ID') { m.close(); location.hash = u ? 'account' : 'login'; } else if (u) go('ID', 'account', CFG.app); else go('ID', 'login', CFG.app); };
@@ -1003,7 +1037,7 @@ var KIDC = (function () {
   /** เวลาไทย (UTC+7) 'YYYY-MM-DD HH:MM' */
   function bkkTime(iso) { var t = Date.parse(String(iso || '')); return isNaN(t) ? '' : new Date(t + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' '); }
   function devPanel() {
-    var m = sheet('ระบบผู้พัฒนา · ' + appName(CFG.app), '<p class="kidc-hint">กำลังโหลด…</p>'), only = 'open';
+    var m = sheet('แผง DEV · ' + appName(CFG.app), '<p class="kidc-hint">กำลังโหลด…</p>'), only = 'open';
     function draw(r) {
       if (!r || !r.ok) { m.body('<p class="kidc-err">' + esc2((r && r.error) || 'โหลดไม่สำเร็จ') + '</p>'); return; }
       var list = (r.issues || []).filter(function (i) { return only === 'all' || i.status !== 'DONE'; });
@@ -1034,7 +1068,7 @@ var KIDC = (function () {
     goLogin: function (from) { go('ID', 'login', from); }, goRegister: function (from) { go('ID', 'register', from); }, goAccount: function (from) { go('ID', 'account', from); }, goAdmin: function () { go('ID', 'admin', ''); },
     returnUrl: returnUrl, takeReturn: takeReturn, peekReturn: peekReturn, demoServer: demoServer, demoReady: demoReady,
     appLinks: appLinks, appButtonHtml: appButtonHtml, appMenu: appMenu, setGuest: setGuest, isGuest: isGuest, goGuest: goGuest,
-    setup: setup, menuButtonHtml: menuButtonHtml, openMenu: openMenu, devEnter: devEnter, bkkTime: bkkTime
+    setup: setup, menuButtonHtml: menuButtonHtml, openMenu: openMenu, devEnter: devEnter, bkkTime: bkkTime, noteUser: noteUser, issueForm: function () { issueForm(); }
   };
 })();
 
@@ -1125,7 +1159,12 @@ function busy(btn, on, label) { if (!btn) return; if (on) { btn.dataset.html = b
 
 /* ---------------- API ---------------- */
 var SRV = null; /* หลังบ้านในหน้า (โหมดสาธิต · src/web/demo.js ไม่อยู่ในหน้าจริง) */
+/* ผลที่ได้มาพร้อม me ตอนเปิดหน้า (รวมเป็นคำขอเดียว): ใช้ครั้งเดียวเมื่อคำสั่งและค่าตรงกัน */
+var PREF = {};
+function prefKey(action, q) { var o = {}; Object.keys(q || {}).forEach(function (k) { if (k !== 'token') o[k] = q[k]; }); return action + JSON.stringify(o); }
 function api(action, q) {
+  var pk = prefKey(action, q), pf = PREF[pk];
+  if (pf) { delete PREF[pk]; if (pf.token === ((q || {}).token || '') && Date.now() - pf.at < 30000) return Promise.resolve(pf.r); }
   var req = Object.assign({ action: action }, q || {});
   if (MODE === 'demo') return KIDC.demoReady().then(function () {
     if (!SRV) demoBoot();
@@ -1137,7 +1176,7 @@ function api(action, q) {
     .then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, error: 'ขณะนี้มีผู้ใช้งานพร้อมกันจำนวนมาก กรุณาลองใหม่', code: 'BUSY' }; } })
     .catch(function (e) { return { ok: false, error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: ' + e.message, code: 'NET' }; });
 }
-var KID_DOWN = false; /* KPS-ID ล่มตอนเปิดหน้า: ใช้แบบไม่ระบุตัวจนกว่าจะเปิดใหม่ (ไม่ล้าง session) */
+var KID_DOWN = false; /* KPS-ID ล่มตอนเปิดหน้า: ใช้งานแบบไม่ระบุตัวตนจนกว่าจะเปิดใหม่ (ไม่ล้าง session) */
 function token() { var s = KID_DOWN ? null : KIDC.session(); return s ? s.token : ''; }
 function lzBits(h) { var n = 0; for (var i = 0; i < h.length; i++) { if (h[i] === 0) { n += 8; continue; } return n + Math.clz32(h[i]) - 24; } return n; }
 function solvePow() {
@@ -1155,10 +1194,19 @@ function pbkdf2(pw, salt) {
 /* ---------------- state ---------------- */
 var S = { user: null, lists: null, guest: false, tab: 'report', logKind: '', logPer: 'month', logFrom: '', logTo: '', logType: '', logNo: '', logTopic: '', log6A: '', logQ: '', people: null, rows: [], admin: false, can: {}, acStatus: {}, started: 0, ev: 0 };
 var F = null;
+/** คำสั่งที่หน้าแรกจะเรียกต่อจาก me (ส่งไปพร้อมกันใน more) */
+function bootCalls() {
+  var c = [];
+  if (!FSO_MODE && token()) c.push(['people', {}]);
+  if (S.tab === 'log') c.push(logCall()); else if (FSO_MODE) c.push(dashCall(), actCall(), numsCall());
+  return c;
+}
 function load() {
-  return api('me', { token: token() }).then(function (r) {
+  var calls = bootCalls(), tk = token();
+  return api('me', { token: tk, more: calls.map(function (c) { return Object.assign({ action: c[0] }, c[1]); }) }).then(function (r) {
+    (r.more || []).forEach(function (x, i) { if (calls[i]) PREF[prefKey(calls[i][0], calls[i][1])] = { token: tk, r: x, at: Date.now() }; });
     if (!r.ok && r.code === 'AUTH') { KIDC.clearSession(); return api('me', {}); }
-    if (!r.ok && r.code === 'KID') { KID_DOWN = true; S.guest = true; toast('ระบบบัญชีกลางไม่ตอบ · ใช้แบบไม่ระบุตัวไปก่อน เปิดใหม่เพื่อเข้าสู่ระบบ'); return api('me', {}); }
+    if (!r.ok && r.code === 'KID') { KID_DOWN = true; S.guest = true; toast('บัญชี KPS-ID ไม่ตอบ · ใช้งานแบบไม่ระบุตัวตนไปก่อน เปิดใหม่เพื่อเข้าสู่ระบบ'); return api('me', {}); }
     return r;
   }).then(function (r) { S.gate = r.code === 'DEMO' ? r.error : ''; if (S.gate) return; if (!r.ok) throw new Error(r.error); S.user = r.user; S.lists = r.lists; if (S.user) S.guest = false; });
 }
@@ -1166,13 +1214,13 @@ function load() {
 var FSO_MODE = /^#fso(-log)?$/.test(location.hash);
 if (FSO_MODE) { document.documentElement.classList.add('fso'); S.tab = location.hash === '#fso-log' ? 'log' : 'dash'; document.title = 'KPS-FSO · นภบ.'; }
 window.addEventListener('hashchange', function () { var f = /^#fso(-log)?$/.test(location.hash); if (f !== FSO_MODE) { location.reload(); return; } if (f) { S.tab = location.hash === '#fso-log' ? 'log' : 'dash'; if (S.lists) render(); } });
-function render() { if (S.gate) return renderDemoGate(); if (FSO_MODE && S.tab !== 'log') S.tab = 'dash'; if (!FSO_MODE && S.tab === 'dash') S.tab = 'log'; if (FSO_MODE && !canU().cases) return renderFsoGate(); if (!S.user && S.tab === 'top') S.tab = 'report'; /* ไม่ระบุตัว: รายงาน + Report Log (ไม่เห็นชื่อ) */ if (S.tab === 'dash' && !canU().cases) S.tab = 'log'; if (S.tab === 'log') return renderShell(renderLog); if (S.tab === 'top') return renderShell(renderTop); if (S.tab === 'dash') return renderShell(renderDash); return renderShell(renderForm); }
+function render() { if (S.gate) return renderDemoGate(); if (FSO_MODE && S.tab !== 'log') S.tab = 'dash'; if (!FSO_MODE && S.tab === 'dash') S.tab = 'log'; if (FSO_MODE && !canU().cases) return renderFsoGate(); if (!S.user && S.tab === 'top') S.tab = 'report'; /* ไม่ระบุตัวตน: รายงาน + Report Log (ไม่เห็นชื่อ) */ if (S.tab === 'dash' && !canU().cases) S.tab = 'log'; if (S.tab === 'log') return renderShell(renderLog); if (S.tab === 'top') return renderShell(renderTop); if (S.tab === 'dash') return renderShell(renderDash); return renderShell(renderForm); }
 function renderDemoGate() {
   $('#view').innerHTML = band() + '<main class="wrap"><section class="card gate"><h2>รุ่นทดลอง (Demo)</h2><p class="sub">' + esc(S.gate) + '</p><button class="btn pri" type="button" id="goLogin">เข้าสู่ระบบด้วย KPS-ID</button></section></main>';
   $('#goLogin').onclick = function () { KIDC.goLogin(FSO_MODE ? 'FSO' : 'HZR'); };
 }
 function renderFsoGate() {
-  $('#view').innerHTML = band() + '<main class="wrap"><section class="card gate"><h2>สำหรับ นภบ. / ผช.นภบ. / DEV</h2><p class="sub">' + (S.user ? 'บัญชีนี้ไม่มีสิทธิ์ดู Dashboard · ยื่นเรื่องถึง นภบ. ได้ที่แท็บ “ยื่นเรื่อง”' : 'เข้าสู่ระบบด้วย KPS-ID ที่มีสิทธิ์ นภบ. ก่อน') + '</p>' + (S.user ? '' : '<button class="btn pri" type="button" id="goLogin">เข้าสู่ระบบด้วย KPS-ID</button>') + '</section></main>';
+  $('#view').innerHTML = band() + '<main class="wrap"><section class="card gate"><h2>สำหรับ นภบ. / ผช.นภบ. / DEV</h2><p class="sub">' + (S.user ? 'บัญชีนี้ไม่มีสิทธิ์ดู Dashboard · แจ้งเรื่องถึง นภบ. ได้ที่เมนู “แจ้งปัญหา” → ด้านนิรภัย' : 'เข้าสู่ระบบด้วย KPS-ID ที่มีสิทธิ์ นภบ. ก่อน') + '</p>' + (S.user ? '' : '<button class="btn pri" type="button" id="goLogin">เข้าสู่ระบบด้วย KPS-ID</button>') + '</section></main>';
   var g = $('#goLogin'); if (g) g.onclick = function () { KIDC.goLogin('FSO'); };
   var me = $('#me'); if (me) me.onclick = accountModal; bindFso();
 }
@@ -1181,7 +1229,7 @@ function renderShell(inner) {
   var u = S.user;
   if (!u && !S.guest) {
     $('#view').innerHTML = band() + '<main class="wrap"><section class="card gate"><h2>เริ่มใช้งาน KPS-HZR</h2><p class="sub">เข้าสู่ระบบด้วยบัญชีกลาง KPS-ID (บัญชีเดียวกับ KPS-DGR) แล้วชื่อและเบอร์ขึ้นให้อัตโนมัติ · ถ้าเข้าสู่ระบบ DGR บนเครื่องนี้อยู่แล้ว จะเข้าแอปนี้ได้ทันที</p>' +
-      '<button class="btn pri" type="button" id="goLogin">เข้าสู่ระบบด้วย KPS-ID</button><button class="btn" type="button" id="goGuest">ใช้งานโดยไม่ระบุตัว</button><span class="hint">ไม่ระบุตัว: รายงาน (กรอกชื่อและเบอร์เองทุกครั้ง) · ดู Report Log แบบไม่เห็นชื่อ · ลงชื่อใช้งานเพื่อรับสิทธิ์เพิ่ม</span><button class="btn" type="button" id="goReg">ยังไม่มีบัญชี? สมัครที่ KPS-MAIN</button></section>' +
+      '<button class="btn pri" type="button" id="goLogin">เข้าสู่ระบบด้วย KPS-ID</button><button class="btn" type="button" id="goGuest">ใช้งานแบบไม่ระบุตัวตน</button><span class="hint">ไม่ระบุตัวตน: รายงาน (กรอกชื่อและเบอร์เองทุกครั้ง) · ดู Report Log แบบไม่เห็นชื่อ · เข้าสู่ระบบเพื่อรับสิทธิ์เพิ่ม</span><button class="btn" type="button" id="goReg">ยังไม่มีบัญชี? สมัครที่ KPS-MAIN</button></section>' +
       '<p class="ver">KPS-HZR v' + esc(HZR.VERSION) + (MODE === 'demo' ? ' · โหมดสาธิต · ไม่ส่ง Telegram' : '') + '</p></main>';
     $('#goLogin').onclick = function () { KIDC.goLogin('HZR'); };
     $('#goReg').onclick = function () { KIDC.goRegister('HZR'); };
@@ -1221,11 +1269,11 @@ var AC_ST = { NMC: ['NMC', 'bad'], FMC_DEFER: ['FMC รอซ่อมต่อ'
 function canU() { var u = S.user || {}; var f = !!u.isDev || u.appRole === 'นภบ.'; return { follow: f, cases: f || u.appRole === 'ผช.นภบ.' }; }
 function acStPill(st) { var x = AC_ST[st]; return x ? '<span class="pill ' + x[1] + '">' + esc(x[0]) + '</span>' : ''; }
 function logRange() { return HZR.periodRange(S.logPer || 'month', bkk().date, S.logFrom, S.logTo); }
+function logCall() { if (!S.logPer) S.logPer = 'month'; var rg = logRange(); return ['log', { kind: S.logKind, from: rg.from, to: rg.to }]; }
 function renderLog() {
-  if (!S.logPer) S.logPer = 'month';
+  var c = logCall();
   $('#hzMain').innerHTML = '<p class="hint">กำลังโหลด…</p>';
-  var rg = logRange();
-  api('log', { token: token(), kind: S.logKind, from: rg.from, to: rg.to }).then(function (r) {
+  api(c[0], Object.assign({ token: token() }, c[1])).then(function (r) {
     if (!r.ok) { $('#hzMain').innerHTML = '<p class="err">' + esc(r.error) + '</p>'; return; }
     S.rows = r.rows; S.admin = r.admin; S.can = r.can || {}; S.acStatus = r.acStatus || {}; drawLog();
   });
@@ -1590,12 +1638,15 @@ var DSH_P = [['month', 'เดือนนี้'], ['3m', '3 เดือน'],
 var DSH_SQ = [['', 'ทุกฝูง'], ['PRIMARY', 'ขั้นต้น'], ['ADVANCED', 'ขั้นปลาย'], ['GND', 'ภาคพื้น']];
 var NUM_F = [['hazard', 'รายงานอันตราย', 'ราย'], ['incident', 'อ.อุบัติการณ์', 'ราย'], ['accident', 'อ.อุบัติเหตุ', 'ราย'], ['birdStrike', 'อ.ชนนก', 'ราย'], ['abortAc', 'ละภารกิจ: อากาศยานขัดข้อง', 'ครั้ง'], ['abortWx', 'ละภารกิจ: สภาพอากาศ', 'ครั้ง'], ['abortOther', 'ละภารกิจ: อื่น ๆ', 'ครั้ง']];
 function dshRange() { return HZR.periodRange(DSH.per, bkk().date, DSH.from, DSH.to); }
+function dshBucket() { return DSH.per === 'month' || DSH.per === '3m' ? 'week' : 'month'; }
+function dashCall() { var rg = dshRange(); return ['dash', { from: rg.from, to: rg.to, bucket: dshBucket(), squadron: DSH.sq }]; }
+function actCall() { if (!DSH.actMonth) DSH.actMonth = bkk().date.slice(0, 7); return ['actList', { month: DSH.actMonth }]; }
+function numsCall() { if (!DSH.pptMonth) DSH.pptMonth = bkk().date.slice(0, 7); return ['monthGet', { month: DSH.pptMonth, squadron: DSH.pptSq }]; }
 function renderDash() {
-  var c = canU(), rg = dshRange(), bucket = DSH.per === 'month' || DSH.per === '3m' ? 'week' : 'month';
-  if (!DSH.actMonth) DSH.actMonth = bkk().date.slice(0, 7);
-  if (!DSH.pptMonth) DSH.pptMonth = bkk().date.slice(0, 7);
+  var c = canU(), bucket = dshBucket(), dc = dashCall();
+  actCall(); numsCall();
   $('#hzMain').innerHTML = '<p class="hint">กำลังโหลด…</p>';
-  api('dash', { token: token(), from: rg.from, to: rg.to, bucket: bucket, squadron: DSH.sq }).then(function (r) {
+  api(dc[0], Object.assign({ token: token() }, dc[1])).then(function (r) {
     if (!r.ok) { $('#hzMain').innerHTML = '<p class="err">' + esc(r.error) + '</p>'; return; }
     var chips = function (items, cur, attr) { return '<div class="chips scroll" role="group">' + items.map(function (k) { return '<button type="button" class="chip" data-' + attr + '="' + esc(k[0]) + '" aria-pressed="' + (cur === k[0]) + '">' + esc(k[1]) + '</button>'; }).join('') + '</div>'; };
     var h = '<section class="filters"><h2>นภบ. · ภาพรวมนิรภัย</h2><p class="sub">' + (c.follow ? 'กราฟ 6A · เรื่องที่ติดตาม · สถานะเครื่อง · กิจกรรม · ตัวเลขประจำเดือนและ PPT' : 'ผช.นภบ.: เรื่องที่ติดตาม · สถานะเครื่อง · กิจกรรม (กราฟและ PPT สำหรับ นภบ.)') + '</p></section>';
@@ -1669,7 +1720,8 @@ function hideTip() { $$('.vtip').forEach(function (t) { t.hidden = true; }); }
 var ACTS = [];
 function loadActs() {
   var box = $('#actList'); if (!box) return;
-  api('actList', { token: token(), month: DSH.actMonth }).then(function (r) {
+  var ac = actCall();
+  api(ac[0], Object.assign({ token: token() }, ac[1])).then(function (r) {
     if (!r.ok) { box.innerHTML = '<p class="err">' + esc(r.error) + '</p>'; return; }
     ACTS = r.items;
     box.innerHTML = r.items.length ? '<div class="sec">' + r.items.map(function (a) { return '<div class="act"><div class="t"><b>' + esc(a.title) + '</b><span class="hint">' + thDate(a.date) + (a.squadron ? ' · ' + esc(HZR.SQUADRONS[a.squadron]) : '') + ' · ' + esc(a.byName) + '</span></div>' + (a.detail ? '<p class="sub">' + esc(a.detail) + '</p>' : '') + '<div class="thumbs">' + a.photoIds.map(function (p) { return '<div class="thumb"><img alt="รูปกิจกรรม" data-ap="' + esc(p) + '"></div>'; }).join('') + '</div>' + (a.canEdit ? '<div class="btns"><button class="btn sm" type="button" data-ae="' + esc(a.id) + '">แก้ไข</button></div>' : '') + '</div>'; }).join('') + '</div>' : '<p class="empty">ยังไม่มีกิจกรรมในเดือนนี้ · ในสไลด์จะเว้นหน้าไว้ให้ทำต่อ</p>';
@@ -1704,7 +1756,8 @@ function actForm(a) {
 function loadNums() {
   var box = $('#numBox'); if (!box) return;
   box.innerHTML = '<p class="hint">กำลังโหลด…</p>';
-  api('monthGet', { token: token(), month: DSH.pptMonth, squadron: DSH.pptSq }).then(function (r) {
+  var nc = numsCall();
+  api(nc[0], Object.assign({ token: token() }, nc[1])).then(function (r) {
     if (!r.ok) { box.innerHTML = '<p class="err">' + esc(r.error) + '</p>'; return; }
     var y = +DSH.pptMonth.slice(0, 4) + 543;
     box.innerHTML = '<p class="hint">' + 'คำนวณจาก HZR: รายงานอันตราย = เรื่อง 💀 ของเดือน · อ.ชนนก = รายงาน บ.ชนนก · เก็บเฉพาะช่องที่แก้เอง · ลบให้ว่างแล้วบันทึก = กลับไปคำนวณเอง' + '</p><div class="nums">' + NUM_F.map(function (f) {
@@ -1748,10 +1801,13 @@ function slideHtml(p) {
   var base = function (o) { return 'font-size:' + ((o.fontSize || 18) * 4 / 3 * pskScale()).toFixed(1) + 'px;color:#' + esc(o.color || '1F1F1F') + ';font-weight:' + (o.bold ? 700 : 400) + ';text-align:' + (o.align || 'left') + ';' + (o.italic ? 'font-style:italic;' : ''); };
   return '<div class="sl">' + p.ops.map(function (o) {
     if (o[0] === 'text') return '<div class="st" style="' + box(o[2]) + base(o[2]) + 'align-content:' + ({ middle: 'center' }[o[2].valign] || 'start') + '"><div>' + slideRuns(o[1], o[2]) + '</div></div>';
-    if (o[0] === 'shape') return '<div style="' + box(o[2]) + (o[1] === 'line' ? 'height:0;border-top:1px solid #' + o[2].line.color : 'background:#' + o[2].fill.color + ';border:1px solid #' + o[2].line.color + (o[1] === 'roundRect' ? ';border-radius:12px' : '')) + '"></div>';
+    if (o[0] === 'shape') return '<div style="' + box(o[2]) + (o[1] === 'line' ? 'height:0;border-top:2px solid #' + esc(o[2].line.color) : 'background:#' + esc(o[2].fill.color)) + '"></div>';
     if (o[0] === 'image') return '<img alt="" style="' + box(o[1]) + '" src="data:' + esc(o[1].data) + '">';
     if (o[0] === 'photo') return '<img alt="" class="sp" style="' + box(o[4]) + '" data-sp="' + esc(o[1]) + '|' + esc(o[2]) + '|' + (o[3] == null ? '' : o[3]) + '">';
-    return '<table style="left:' + pv(o[2].x) + ';top:' + pv(o[2].y) + ';width:' + pv(o[2].w) + ';' + base(o[2]) + '"><tbody>' + o[1].map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td style="width:' + pv(o[2].colW[i]) + ';' + (c.options.align ? 'text-align:' + c.options.align + ';' : '') + (c.options.bold ? 'font-weight:700;' : '') + 'color:#' + esc(c.options.color) + '">' + esc(c.text) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    var T = o[2], rh = function (k) { return pv(Array.isArray(T.rowH) ? T.rowH[k] || T.rowH[T.rowH.length - 1] : T.rowH || 0.44); };
+    return '<table style="left:' + pv(T.x) + ';top:' + pv(T.y) + ';width:' + pv(T.w) + ';' + base(T) + '"><colgroup>' + T.colW.map(function (w) { return '<col style="width:' + pv(w) + '">'; }).join('') + '</colgroup><tbody>' + o[1].map(function (r, k) {
+      return '<tr style="height:' + rh(k) + '">' + r.map(function (c) { var x = Object.assign({}, T, c.options); return '<td' + (x.colspan ? ' colspan="' + (x.colspan | 0) + '"' : '') + (x.rowspan ? ' rowspan="' + (x.rowspan | 0) + '"' : '') + ' style="' + base(x) + 'vertical-align:' + ({ top: 'top', middle: 'middle' }[x.valign] || 'middle') + ';' + (x.fill ? 'background:#' + esc(x.fill.color) + ';' : '') + '">' + slideRuns(c.text, x) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table>';
   }).join('') + '</div>';
 }
 function pickSlides(d) {
@@ -1804,11 +1860,14 @@ function pptPhoto(kind, id, n) {
   return p.then(function (x) { return x.ok ? x.data : ''; });
 }
 /* ---------------- PPT ประชุมคณะกรรมการนิรภัยการบินรายเดือน (สร้างในเบราว์เซอร์ด้วย PptxGenJS) ----------------
- * หน้าตาตาม deck ของผู้ใช้: 16:9 · หัวเรื่องสีน้ำเงิน 0070C0 มีแถบซ้าย · โลโก้ FTS FLIGHT SAFETY มุมขวาบน · TH SarabunPSK · ตัวเลขไทย
- * ลำดับ (ผู้ใช้ 2026-11-29): สรุปยอด → รายงานอันตราย (เรื่อง 💀) พร้อมรายละเอียด / นภบ. ดำเนินการ / งานซ่อมจาก จนท.ช่างตามต้นฉบับ / รูป → รายงานย่อยแยก 6A ตามเลขเครื่อง → กิจกรรม */
+ * หน้าตาตามต้นแบบ ~/นภบ.69/ประชุม คณก.นิรภัยการบินฝูงขั้นต้น ครั้งที่ 10-69.pptx (งานปรับ 2026-12-02): ตำแหน่ง สี ขนาดตัวอักษรวัดจากไฟล์ · TH SarabunPSK · ตัวเลขไทย
+ * ใช้ได้ทั้งฝูงขั้นต้นและขั้นปลาย (โลโก้ฝูงตามที่เลือก) · ลำดับ (ผู้ใช้ 2026-11-29): สรุปยอด → การละภารกิจ → รายงานอันตราย (เรื่อง 💀) / นภบ. ดำเนินการ / งานซ่อมจาก จนท.ช่างตามต้นฉบับ / รูป → รายงานย่อยแยก 6A → กิจกรรม */
 var HZR_PPT = (function () {
-  var F = 'TH SarabunPSK', BLUE = '0070C0', SKY = '00B0F0', INK = '1F1F1F', MUTE = '595959', BOX = 'EAF3FB', LINE = 'BFD7EE';
+  var F = 'TH SarabunPSK', BLUE = '0070C0', SKY = '00B0F0', INK = '1F1F1F', MUTE = '595959', GRAY = '808080', ORANGE = 'AF5525';
+  /* สีตารางของต้นแบบ (สไตล์สีปานกลาง 2 เน้น 1): หัว ACC · แถบ BAND1 / BAND2 · ช่องเข้ม DARK */
+  var ACC = '156082', BAND1 = 'CBD3D9', BAND2 = 'E7EAEC', DARK = '404040', CELL_LN = { type: 'solid', pt: 1, color: 'FFFFFF' }, CELL_M = [0.04, 0.1, 0.04, 0.1];
   var SQN = { PRIMARY: 'ฝูงฝึกขั้นต้นฯ', ADVANCED: 'ฝูงฝึกขั้นปลายฯ', '': 'กฝบ.รร.การบิน' };
+  var AC_ROWS = ['บ.ฝ.๑๖ ก', 'บ.ฝ.๒๐', 'บ.ฝ.๒๐ ก', 'บ.ฝ.๒๒'];
   function T(s) { return HZR.thaiDigits(s); }
   function thD(iso) { if (!iso) return ''; return T(+iso.slice(8, 10) + ' ' + HZR.TH_MONTHS[+iso.slice(5, 7) - 1] + String(+iso.slice(0, 4) + 543).slice(-2)); }
   function thM(ym) { return HZR.TH_MONTHS[+ym.slice(5, 7) - 1] + T(String(+ym.slice(0, 4) + 543).slice(-2)); }
@@ -1847,7 +1906,7 @@ var HZR_PPT = (function () {
     return out.length ? out : [''];
   }
   function plan(D, assets) {
-    var out = [], G = '', RID = '', ST = { rect: 'rect', line: 'line', roundRect: 'roundRect' };
+    var out = [], G = '', RID = '', ST = { rect: 'rect', line: 'line' };
     function page() {
       var s = { group: G, reportId: RID, label: '', warn: '', ops: [] };
       s.addText = function (t, o) { s.ops.push(['text', t, o]); if (s.ops.length > s.base && s.base && !s.label) s.label = (Array.isArray(t) ? t.map(function (x) { return x.text; }).join(' ') : String(t)).slice(0, 80); };
@@ -1858,152 +1917,176 @@ var HZR_PPT = (function () {
       out.push(s); return s;
     }
     var sq = SQN[D.squadron || ''], mon = thM(D.month);
-    function head(s, title) {
-      s.addShape(ST.rect, { x: 0.35, y: 0.3, w: 0.1, h: 0.62, fill: { color: BLUE }, line: { color: BLUE } });
-      s.addText(title, { x: 0.55, y: 0.22, w: 10.9, h: 0.78, fontFace: F, fontSize: 32, bold: true, color: BLUE, valign: 'middle', margin: 0, isTextBox: true });
-      s.addShape(ST.line, { x: 0.55, y: 1.02, w: 10.9, h: 0, line: { color: BLUE, width: 1 } });
-      if (assets.fts) s.addImage({ data: img(assets.fts), x: 11.62, y: 0.14, w: 0.72, h: 0.72 });
-      s.addText([{ text: 'นิรภัยการบิน', options: { breakLine: true } }, { text: 'รร.การบิน', options: { breakLine: true } }, { text: 'FTS FLIGHT SAFETY' }], { x: 12.34, y: 0.1, w: 0.95, h: 0.86, fontFace: F, fontSize: 11, bold: true, color: BLUE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
-      s.base = s.ops.length; return s;
+    function tx(t, o) { return Object.assign({ fontFace: F, margin: 0, isTextBox: true, valign: 'top' }, o); }
+    /** หัวทุกหน้าตามต้นแบบ: แถบดำ + ฟ้า · ชื่อหน้าสีเทา (ส่วนท้ายสีฟ้า) · เส้นใต้ · โลโก้ FTS FLIGHT SAFETY */
+    function head(s, title, sub, small) {
+      s.addShape(ST.rect, { x: 0.08, y: 0.11, w: 0.12, h: 0.62, fill: { color: '000000' }, line: { color: '000000', width: 0 } });
+      s.addShape(ST.rect, { x: 0.14, y: 0.22, w: 0.12, h: 0.62, fill: { color: SKY }, line: { color: SKY, width: 0 } });
+      var runs = [{ text: title, options: { fontSize: 36, bold: true, color: GRAY } }];
+      if (sub) runs.push({ text: ' ' + sub, options: small ? { fontSize: 26, bold: true, color: INK } : { fontSize: 36, bold: true, color: SKY } });
+      s.addText(runs, tx({ x: 0.34, y: 0.04, w: small ? 11.0 : 10.7, h: 0.6, valign: 'middle', fit: 'shrink' }));
+      s.addShape(ST.line, { x: 0.08, y: 0.68, w: 11.0, h: 0, line: { color: '000000', width: 1.5 } });
+      if (assets.fts) s.addImage({ data: img(assets.fts), x: 11.19, y: 0.11, w: 0.56, h: 0.56 });
+      s.addText([{ text: 'นิรภัยการบิน รร.การบิน', options: { fontSize: 16, breakLine: true } }, { text: 'FTS FLIGHT SAFETY', options: { fontSize: 14 } }], tx({ x: 11.68, y: 0.11, w: 1.66, h: 0.61, bold: true, color: BLUE, align: 'center', valign: 'middle' }));
+      s.addShape(ST.line, { x: 11.83, y: 0.42, w: 1.38, h: 0, line: { color: BLUE, width: 1.5 } });
+      s.title = title + (sub ? ' ' + sub : ''); s.base = s.ops.length; return s;
     }
-    function slide(title) { return head(page(), title); }
-    function infoBox(s, r, x, y, w, h) {
-      s.addShape(ST.roundRect, { x: x, y: y, w: w, h: h, fill: { color: BOX }, line: { color: LINE }, rectRadius: 0.12 });
-      var L = r.kind === 'AIR'
-        ? [[HZR.thName(r.acType, r.acVariant), 34, true], ['หมายเลข ทอ.' + T(r.acNo), 26], ['วันที่ ' + thD(r.date) + ' | ' + T(String(r.time).replace(':', '')), 24], [r.mission ? T(r.mission) : '', 24], [r.locLabel ? r.locLabel : 'สนามบิน กำแพงแสน', 22]]
-        : [['ภาคพื้น', 34, true], ['วันที่ ' + thD(r.date) + ' | ' + T(String(r.time).replace(':', '')), 24], [HZR.locText(r), 22]];
-      s.addText(L.filter(function (l) { return l[0]; }).map(function (l, i, a) { return { text: l[0], options: { fontSize: l[1], bold: !!l[2], color: l[2] ? BLUE : INK, breakLine: i < a.length - 1, paraSpaceAfter: 6 } }; }), { x: x + 0.2, y: y + 0.2, w: w - 0.4, h: h - 0.4, fontFace: F, valign: 'top', margin: 0, isTextBox: true });
+    function slide(title, sub, small) { return head(page(), title, sub, small); }
+    var MAIN = 'การรายงานและการดำเนินกิจกรรมด้านนิรภัยการบิน', ACT = 'การดำเนินกิจกรรมตามโครงการและแผนงานด้านนิรภัยการบิน';
+    function acName(r) { return r.kind === 'AIR' ? HZR.thName(r.acType, r.acVariant) : 'ภาคพื้น'; }
+    function hzTitle(h) { var r = h.report; return 'รายที่ ' + T(h.case.hzNo || '-') + ' ' + (r.kind === 'AIR' ? acName(r) + ' ' : '') + r.topicText; }
+    function C(text, o) { return { text: text, options: o || {} }; }
+    /** ตารางข้อมูลเรื่อง (หัวหน้ารายงานอันตรายทุกหน้า) + ตราหน่วยมุมขวา */
+    function hzHead(h, more) {
+      var r = h.report, s = slide('รายงานอันตราย', hzTitle(h) + (more ? ' (ต่อ)' : ''), true), W = { color: 'FFFFFF', bold: true, align: 'center' };
+      s.addTable([
+        [C('รายงานอันตราย รายที่ ' + T(h.case.hzNo || '-'), Object.assign({ colspan: 2, fill: { color: ACC } }, W)), C(acName(r), Object.assign({ fill: { color: DARK } }, W)), C(r.kind === 'AIR' ? 'หมายเลข ทอ.' + T(r.acNo || '-') : '', { fill: { color: DARK }, color: 'FFFFFF', bold: true })],
+        [C('วันที่ ' + thD(r.date) + ' | ' + T(String(r.time || '').replace(':', '')), { fill: { color: BAND1 }, align: 'center' }), C(r.kind === 'AIR' && r.mission ? T(r.mission) : '-', { fill: { color: BAND1 }, align: 'center' }),
+          C(r.kind === 'AIR' ? (r.locLabel || 'สนามบิน กำแพงแสน') : HZR.locText(r), { colspan: 2, fill: { color: 'BFBFBF' } })]
+      ], { x: 0.24, y: 0.82, w: 11.81, colW: [3.52, 2.9, 2.74, 2.65], rowH: [0.44, 0.41], fontFace: F, fontSize: 28, color: '000000', valign: 'middle', border: CELL_LN, margin: CELL_M });
+      if (assets.crest) s.addImage({ data: img(assets.crest), x: 12.21, y: 0.84, w: 1.0, h: 1.0 });
+      return s;
     }
-    function hzTitle(h) { var r = h.report; return 'รายที่ ' + T(h.case.hzNo || '-') + ' ' + (r.kind === 'AIR' ? HZR.thName(r.acType, r.acVariant) + ' ' : '') + r.topicText; }
-    function photos(title, list) {
-      for (var i = 0; i < list.length; i += 3) {
-        var s = slide(title), part = list.slice(i, i + 3), x0 = (13.333 - (part.length * 4.0 + (part.length - 1) * 0.15)) / 2;
-        part.forEach(function (it, k) { s.addPhoto(it[0], it[1], it[2], { x: x0 + k * 4.15, y: 1.35, w: 4.0, h: 4.9 }); });
-        s.addText('(ภาพตัวอย่างบางส่วน)', { x: 0.5, y: 6.45, w: 12.3, h: 0.5, fontFace: F, fontSize: 18, italic: true, color: MUTE, align: 'center', margin: 0, isTextBox: true });
-      }
+    /** กล่อง "การแก้ไขและข้อเสนอแนะ" (หัวฟ้า + เนื้อเทา) */
+    function fixBox(s, runs) {
+      s.addTable([[C('การแก้ไขและข้อเสนอแนะ', { fill: { color: 'A0DCF4' }, fontSize: 32, bold: true })], [C(runs && runs.length ? runs : ' ', { fill: { color: BAND2 }, valign: 'top' })]],
+        { x: 0.24, y: 1.98, w: 12.86, colW: [12.86], rowH: [0.75, 4.75], fontFace: F, fontSize: 20, color: '000000', valign: 'middle', border: CELL_LN, margin: CELL_M });
+    }
+    function photoBoxes(n, area) {
+      var g = 0.2, cols = n <= 3 ? n : 2, rows = n <= 3 ? 1 : 2, w = (area.w - g * (cols - 1)) / cols, h = (area.h - g * (rows - 1)) / rows, o = [];
+      for (var k = 0; k < n; k++) o.push({ x: area.x + (k % cols) * (w + g), y: area.y + Math.floor(k / cols) * (h + g), w: w, h: h });
+      return o;
     }
     /* 1. ปก */
     (function () {
       G = 'ปกและสรุป'; RID = '';
-      var s = slide('การรายงานและการดำเนินกิจกรรมด้านนิรภัยการบิน');
-      if (assets.crest) s.addImage({ data: img(assets.crest), x: 5.67, y: 1.25, w: 2.0, h: 2.0 });
-      s.addText([
-        { text: 'รายงาน อ.อุบัติเหตุ อ.อุบัติการณ์ และรายงานอันตราย', options: { fontSize: 32, bold: true, breakLine: true } },
-        { text: 'ผลการดำเนินกิจกรรมตามโครงการและแผนงานด้านนิรภัยการบิน', options: { fontSize: 28, bold: true, breakLine: true } },
-        { text: sq + ' · เดือน ' + mon, options: { fontSize: 28, color: BLUE, breakLine: true } },
-        { text: 'กฝบ.รร.การบิน', options: { fontSize: 40, bold: true } }
-      ], { x: 0.8, y: 3.45, w: 11.7, h: 3.6, fontFace: F, color: INK, align: 'center', valign: 'top', margin: 0, isTextBox: true });
+      var s = slide(MAIN);
+      if (assets.cover || assets.crest) s.addImage({ data: img(assets.cover || assets.crest), x: 5.64, y: 1.5, w: 2.06, h: 2.06 });
+      s.addText([C('รายงาน อ.อุบัติเหตุ อ.อุบัติการณ์ และรายงานอันตราย', { fontSize: 36, breakLine: true }), C('ผลการดำเนินกิจกรรมตามโครงการและแผนงานด้านนิรภัยการบิน', { fontSize: 36, breakLine: true }),
+        C(D.squadron ? sq + ' เดือน ' + mon : 'เดือน ' + mon, { fontSize: 32, color: SKY, breakLine: true }), C('กฝบ.รร.การบิน', { fontSize: 44 })], tx({ x: 1.0, y: 3.75, w: 11.33, h: 3.5, bold: true, color: '000000', align: 'center' }));
     })();
-    /* 2. สรุปยอดรายเดือน */
+    /* 2. สรุปยอด ทุก PPT: ซ้ายขั้นต้น ขวาขั้นปลาย · เดือนนี้และสะสมปีนี้ */
     (function () {
       G = 'ปกและสรุป'; RID = '';
-      var s = slide('รายงาน อ.อุบัติเหตุ อ.อุบัติการณ์ รายงานอันตราย เดือน ' + mon), n = D.nums, c = D.cum, ly = T(String(+D.month.slice(0, 4) + 542).slice(-2));
-      [['รายงานอันตราย', 'hazard'], ['รายงาน อ.อุบัติการณ์', 'incident'], ['รายงาน อ.อุบัติเหตุ', 'accident'], ['รายงาน อ.ชนนก', 'birdStrike']].forEach(function (k, i) {
-        var x = 0.5 + i * 3.13;
-        s.addShape(ST.roundRect, { x: x, y: 1.3, w: 2.95, h: 2.75, fill: { color: BOX }, line: { color: LINE }, rectRadius: 0.12 });
-        s.addText([{ text: k[0], options: { fontSize: 26, bold: true, color: BLUE, breakLine: true } }, { text: T(n[k[1]]), options: { fontSize: 80, bold: true, color: INK } }, { text: ' ราย', options: { fontSize: 26, color: INK, breakLine: true } },
-          { text: 'สะสมปี ' + yy(D.month) + ' รวม ' + T(c.year[k[1]]) + ' ราย', options: { fontSize: 22, color: INK, breakLine: true } }, { text: 'ปี ' + ly + ' ช่วงเดียวกัน ' + T(c.lastYear[k[1]]) + ' ราย', options: { fontSize: 20, color: MUTE } }],
-          { x: x + 0.1, y: 1.38, w: 2.75, h: 2.6, fontFace: F, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
-      });
-      s.addShape(ST.roundRect, { x: 0.5, y: 4.35, w: 12.34, h: 2.6, fill: { color: 'F7FBFE' }, line: { color: LINE }, rectRadius: 0.12 });
-      s.addText([{ text: 'ข้อมูลการละภารกิจ', options: { breakLine: true } }, { text: 'การบิน' }], { x: 0.7, y: 4.5, w: 2.4, h: 2.3, fontFace: F, fontSize: 30, bold: true, color: BLUE, valign: 'middle', margin: 0, isTextBox: true });
-      var tot = (+n.abortAc || 0) + (+n.abortWx || 0) + (+n.abortOther || 0);
-      [['อากาศยานขัดข้อง', n.abortAc], ['สภาพอากาศ', n.abortWx], ['อื่น ๆ', n.abortOther], ['รวม', tot]].forEach(function (k, i) {
-        s.addText([{ text: k[0], options: { fontSize: 24, color: INK, breakLine: true } }, { text: k[1] ? T(k[1]) : '-', options: { fontSize: 60, bold: true, color: i === 3 ? BLUE : INK } }, { text: ' ครั้ง', options: { fontSize: 24, color: INK } }],
-          { x: 3.2 + i * 2.4, y: 4.55, w: 2.3, h: 2.2, fontFace: F, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+      var s = slide('รายงาน อ.อุบัติเหตุ อ.อุบัติการณ์ รายงานอันตราย', 'เดือน ' + mon), y0 = +D.month.slice(0, 4);
+      var yy2 = T(String(y0 + 543).slice(-2));
+      [[0.2, 'PRIMARY'], [6.74, 'ADVANCED']].forEach(function (side) {
+        var x = side[0], v = (D.sum || {})[side[1]] || { nums: {}, cum: {} }, n = v.nums, cum = v.cum, lg = assets['sq' + side[1]] || assets.crest, rows = [];
+        [['รายงานอันตราย', 'hazard', '333F50', '222A35'], ['รายงาน อ.อุบัติการณ์', 'incident', '0B5395', '0B5395'], ['รายงาน อ.อุบัติเหตุ', 'accident', '0076A3', '004E6D'], ['รายงาน อ.ชนนก', 'birdStrike', '089CA3', '06686D']].forEach(function (k, i) {
+          var a = [C(k[0], { colspan: 2, fill: { color: k[2] }, color: 'FFFFFF', fontSize: 28, align: 'center' }), C(n[k[1]] == null ? '' : T(n[k[1]]), { rowspan: 2, fill: { color: k[3] }, color: 'FFC000', fontSize: 54, align: 'center' }), C('ราย', { rowspan: 2, fill: { color: k[3] }, color: 'FFFFFF', fontSize: 44, align: 'center' })];
+          if (!i) a.unshift(C(' ', { rowspan: 8, fill: { color: '7F7F7F' } }));
+          rows.push(a, [C('สะสมปี ' + yy2, { fill: { color: 'D9D9D9' } }), C('รวม ' + T(cum[k[1]] || 0) + ' ราย', { fill: { color: 'D9D9D9' }, color: 'BF0A0A' })]);
+        });
+        s.addTable(rows, { x: x, y: 0.85, w: 6.41, colW: [1.68, 1.3, 1.51, 1.03, 0.89], rowH: 0.5, fontFace: F, fontSize: 24, bold: true, color: '000000', valign: 'middle', border: CELL_LN, margin: CELL_M });
+        if (lg) s.addImage({ data: img(lg), x: x + 0.05, y: 2.15, w: 1.55, h: 1.7, sizing: { type: 'contain', w: 1.55, h: 1.7 } });
+        var tot = (+n.abortAc || 0) + (+n.abortWx || 0) + (+n.abortOther || 0), ab = [];
+        [['อากาศยานขัดข้อง', n.abortAc, '2F5597'], ['สภาพอากาศ', n.abortWx, 'C55A11'], ['อื่นๆ', n.abortOther, '7C7C7C'], ['รวม', tot, 'FF9900']].forEach(function (k, i) {
+          var c = i === 3 ? '000000' : 'FFFFFF', a = [C(k[0], { fill: { color: k[2] }, color: c }), C(k[1] ? T(k[1]) : '-', { fill: { color: k[2] }, color: c, fontSize: 28 }), C('ครั้ง', { fill: { color: k[2] }, color: c, fontSize: 20 })];
+          if (!i) a.unshift(C('ข้อมูลการละภารกิจการบิน', { rowspan: 4, fill: { color: '113052' }, color: 'FFFFFF' }));
+          ab.push(a);
+        });
+        s.addTable(ab, { x: x, y: 5.08, w: 6.4, colW: [2.08, 2.39, 1.06, 0.87], rowH: 0.56, fontFace: F, fontSize: 24, bold: true, align: 'center', valign: 'middle', border: CELL_LN, margin: CELL_M });
       });
     })();
-    /* 3. รายการรายงานอันตราย */
+    /* 3. รายละเอียดการละภารกิจ (นภบ. กรอกต่อใน PowerPoint) */
     (function () {
       G = 'ปกและสรุป'; RID = '';
-      var s = slide('การรายงานและการดำเนินกิจกรรมด้านนิรภัยการบิน');
-      s.addText('รายงานอันตราย จำนวน ' + T(D.hazards.length) + ' รายงาน', { x: 0.8, y: 1.35, w: 11.7, h: 0.8, fontFace: F, fontSize: 36, bold: true, color: BLUE, margin: 0, isTextBox: true });
-      pack(D.hazards.map(hzTitle), 75, 9).forEach(function (part, k) {
-        if (k) { s = slide('การรายงานและการดำเนินกิจกรรมด้านนิรภัยการบิน'); s.addText('รายงานอันตราย จำนวน ' + T(D.hazards.length) + ' รายงาน (ต่อ)', { x: 0.8, y: 1.35, w: 11.7, h: 0.8, fontFace: F, fontSize: 36, bold: true, color: BLUE, margin: 0, isTextBox: true }); }
-        s.addText(part.length ? part.map(function (x, i, a) { return { text: x.text, options: { bullet: !!x.n, breakLine: i < a.length - 1, paraSpaceAfter: 8 } }; }) : 'ไม่มีรายงานอันตรายในเดือนนี้',
-          { x: 0.8, y: 2.3, w: 11.7, h: 4.7, fontFace: F, fontSize: 28, color: INK, valign: 'top', margin: 0, isTextBox: true });
+      var s = slide('รายงานข้อมูลการละภารกิจการบิน', 'เดือน ' + mon), n = D.nums;
+      if ((+n.abortAc || 0) + (+n.abortWx || 0) + (+n.abortOther || 0)) s.warn = 'กรอกรายละเอียดการละภารกิจใน PowerPoint';
+      s.addTable(AC_ROWS.concat(['อื่นๆ']).map(function (t, i) { return [C(t, { fill: { color: 'D0D0D0' }, fontSize: 40, align: 'center' }), C('-', { fill: { color: i % 2 ? 'EBF1E8' : 'D8E4D2' }, fontSize: 32, bold: true, align: 'center' })]; }),
+        { x: 1.01, y: 1.02, w: 11.32, colW: [2.8, 8.52], rowH: 0.83, fontFace: F, color: '000000', valign: 'middle', border: CELL_LN, margin: CELL_M });
+    })();
+    /* 4. รายการรายงานอันตราย */
+    (function () {
+      G = 'ปกและสรุป'; RID = '';
+      var hd = [C('รายงานอันตราย', { fontSize: 48, bold: true, align: 'center', breakLine: true }), C('จำนวน ' + T(D.hazards.length) + ' รายงาน', { fontSize: 36, bold: true, color: ORANGE, align: 'center', breakLine: true })];
+      pack(D.hazards.map(hzTitle), 90, 9).forEach(function (part, k) {
+        var s = slide(MAIN);
+        s.addText(hd.concat(part.length ? part.map(function (x, i, a) { return C(x.text, { fontSize: 24, bullet: !!x.n, align: 'left', breakLine: i < a.length - 1 }); }) : [C('ไม่มีรายงานอันตรายในเดือนนี้', { fontSize: 28, color: MUTE, align: 'center' })]),
+          tx({ x: 0.3, y: 1.21, w: 12.73, h: 6.0, color: '000000' }));
+        if (k) s.label += ' (ต่อ)';
       });
     })();
-    /* 4. รายละเอียดแต่ละเรื่อง */
+    /* 5. แต่ละเรื่อง: หน้าชื่อเรื่อง → เหตุการณ์ / สาเหตุ → การแก้ไข (นภบ.) → งานซ่อมจาก จนท.ช่างตามต้นฉบับ → รูป */
     D.hazards.forEach(function (h) {
-      var r = h.report, c = h.case, ttl = 'รายงานอันตราย รายที่ ' + T(c.hzNo || '-');
+      var r = h.report, c = h.case;
       G = hzTitle(h); RID = r.id;
-      var s0 = slide('การรายงานและการดำเนินกิจกรรมด้านนิรภัยการบิน');
-      s0.addText(hzTitle(h), { x: 0.8, y: 2.6, w: 11.7, h: 2.0, fontFace: F, fontSize: 36, bold: true, color: BLUE, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
-      var det = pages(r.detail, 60, 7), cause = (c.cause || '- อยู่ในระหว่างการตรวจสอบหาสาเหตุ') + (c.acHrs || c.engHrs ? '\n(A/C Hrs. : ' + (c.acHrs || '-') + ', ENGINE Hrs. : ' + (c.engHrs || '-') + ')' : '');
-      var cp = pages(cause, 60, 6), s = slide(ttl); infoBox(s, r, 0.5, 1.3, 3.7, 5.7);
-      if (!c.cause) s.warn = 'ยังไม่มีสาเหตุ';
-      s.addText([{ text: 'เหตุการณ์ที่เกิดขึ้น', options: { fontSize: 30, bold: true, color: BLUE, breakLine: true } }, { text: det[0], options: { fontSize: 24, color: INK, breakLine: true, paraSpaceAfter: 14 } },
-        { text: 'การสอบสวนและสาเหตุ', options: { fontSize: 30, bold: true, color: BLUE, breakLine: true } }, { text: cp[0], options: { fontSize: 24, color: INK } }],
-        { x: 4.45, y: 1.3, w: 8.4, h: 5.7, fontFace: F, valign: 'top', margin: 0, isTextBox: true });
-      det.slice(1).forEach(function (t) { var sx = slide(ttl + ' (ต่อ)'); sx.addText([{ text: 'เหตุการณ์ที่เกิดขึ้น (ต่อ)', options: { fontSize: 30, bold: true, color: BLUE, breakLine: true } }, { text: t, options: { fontSize: 24, color: INK } }], { x: 0.8, y: 1.3, w: 11.7, h: 5.7, fontFace: F, valign: 'top', margin: 0, isTextBox: true }); });
-      cp.slice(1).forEach(function (t) { var sx = slide(ttl + ' (ต่อ)'); sx.addText([{ text: 'การสอบสวนและสาเหตุ (ต่อ)', options: { fontSize: 30, bold: true, color: BLUE, breakLine: true } }, { text: t, options: { fontSize: 24, color: INK } }], { x: 0.8, y: 1.3, w: 11.7, h: 5.7, fontFace: F, valign: 'top', margin: 0, isTextBox: true }); });
-      var sa = slide('การแก้ไขและข้อเสนอแนะ'); infoBox(sa, r, 0.5, 1.3, 3.7, 5.7);
-      if (!String(c.safetyActions || '').trim()) sa.warn = 'นภบ. ยังไม่ได้กรอกการดำเนินการ';
+      slide(MAIN).addText([C(hzTitle(h), { fontSize: 28, bullet: true })], tx({ x: 0.62, y: 1.11, w: 12.28, h: 1.2, color: '000000' }));
+      var cause = (c.cause || '- อยู่ในระหว่างการตรวจสอบหาสาเหตุ') + (c.acHrs || c.engHrs ? '\n(A/C Hrs. : ' + (c.acHrs || '-') + ', ENGINE Hrs. : ' + (c.engHrs || '-') + ')' : '');
+      var det = pages(r.detail, 48, 9), cp = pages(cause, 48, 9);
+      for (var k = 0; k < Math.max(det.length, cp.length); k++) {
+        var s = hzHead(h, k > 0);
+        if (!k && !c.cause) s.warn = 'ยังไม่มีสาเหตุ';
+        s.addTable([[C('เหตุการณ์ที่เกิดขึ้น' + (k ? ' (ต่อ)' : ''), { fill: { color: 'F6C6AD' }, fontSize: 32, bold: true }), C('การสอบสวนและสาเหตุ' + (k ? ' (ต่อ)' : ''), { fill: { color: 'B5E6A2' }, fontSize: 32, bold: true })],
+          [C(det[k] ? [C(det[k], { bullet: !k })] : ' ', { fill: { color: BAND2 }, valign: 'top' }), C(cp[k] || ' ', { fill: { color: BAND2 }, valign: 'top' })], [C(' ', { fill: { color: BAND1 } }), C(' ', { fill: { color: BAND1 } })]],
+          { x: 0.24, y: 2.1, w: 12.86, colW: [6.43, 6.43], rowH: [0.5, 4.2, 0.41], fontFace: F, fontSize: 24, color: '000000', valign: 'middle', border: CELL_LN, margin: CELL_M });
+      }
       var acts = String(c.safetyActions || '').split('\n').filter(function (x) { return x.trim(); });
       var line = h.statusLine.map(function (x) { return thD(x.date) + ' ' + (HZR.AC_STATUS[x.status] || x.status); }).join(' → ');
-      var ap = pack(acts.map(function (x) { return x.replace(/^[-•\s]+/, ''); }), 60, 9);
+      var ap = pack(acts.map(function (x) { return x.replace(/^[-•\s]+/, ''); }), 90, 9), who = (D.squadron ? SQN[D.squadron] : 'นภบ.') + ' ดำเนินการดังนี้';
       ap.forEach(function (part, k) {
-        if (k) { sa = slide('การแก้ไขและข้อเสนอแนะ (ต่อ)'); infoBox(sa, r, 0.5, 1.3, 3.7, 5.7); }
-        sa.addText([{ text: (D.squadron ? SQN[D.squadron] : 'นภบ.') + ' ดำเนินการดังนี้' + (k ? ' (ต่อ)' : ''), options: { fontSize: 30, bold: true, color: BLUE, breakLine: true } }]
-          .concat(acts.length ? part.map(function (x) { return { text: x.text, options: { fontSize: 24, color: INK, bullet: num(k || part.some(function (y) { return !y.n; }), x), breakLine: true, paraSpaceAfter: 4 } }; }) : [{ text: '(นภบ. ยังไม่ได้กรอก)', options: { fontSize: 24, color: MUTE, breakLine: true } }])
-          .concat(line && k === ap.length - 1 ? [{ text: ' ', options: { fontSize: 10, breakLine: true } }, { text: 'สถานะเครื่อง: ', options: { fontSize: 26, bold: true, color: BLUE } }, { text: line, options: { fontSize: 24, color: INK } }] : []),
-          { x: 4.45, y: 1.3, w: 8.4, h: 5.7, fontFace: F, valign: 'top', margin: 0, isTextBox: true });
+        var sa = hzHead(h, k > 0);
+        if (!k && !acts.length) sa.warn = 'นภบ. ยังไม่ได้กรอกการดำเนินการ';
+        fixBox(sa, [C(who + (k ? ' (ต่อ)' : ''), { fontSize: 24, bold: true, breakLine: true })]
+          .concat(acts.length ? part.map(function (x) { return C(x.text, { fontSize: 20, bullet: num(k || part.some(function (y) { return !y.n; }), x), breakLine: true }); }) : [C('(นภบ. ยังไม่ได้กรอก)', { fontSize: 20, color: MUTE, breakLine: true })])
+          .concat(line && k === ap.length - 1 ? [C('สถานะเครื่อง: ', { fontSize: 22, bold: true }), C(line, { fontSize: 20 })] : []));
       });
       /* งานซ่อมจาก จนท.ช่าง ตามต้นฉบับ (ทีละหน้าของไฟล์) */
       h.texts.forEach(function (t) {
-        pages(t.text, 82, 12).forEach(function (pt, k) {
-          var st = slide('การแก้ไขและข้อเสนอแนะ');
-          st.addText('งานซ่อมจาก จนท.ช่าง · ' + t.name + ' · หน้า ' + T(t.page) + (t.docDate ? ' · ' + thD(t.docDate) : '') + (k ? ' (ต่อ)' : ''), { x: 0.6, y: 1.12, w: 12.2, h: 0.5, fontFace: F, fontSize: 20, color: MUTE, margin: 0, isTextBox: true });
-          st.addText(pt, { x: 0.6, y: 1.65, w: 12.2, h: 5.5, fontFace: F, fontSize: 24, color: INK, valign: 'top', margin: 0, isTextBox: true });
+        pages(t.text, 100, 13).forEach(function (pt, k) {
+          fixBox(hzHead(h, true), [C('งานซ่อมจาก จนท.ช่าง · ' + t.name + ' · หน้า ' + T(t.page) + (t.docDate ? ' · ' + thD(t.docDate) : '') + (k ? ' (ต่อ)' : ''), { fontSize: 22, bold: true, breakLine: true }), C(pt, { fontSize: 20 })]);
         });
       });
       h.reads.forEach(function (t) {
-        pages(t.text, 82, 12).forEach(function (pt, k) {
-          var st = slide('การแก้ไขและข้อเสนอแนะ');
-          st.addText('ข้อความจากเอกสารงานซ่อม (Gemini ช่วยอ่าน) · ' + t.name + (k ? ' (ต่อ)' : ''), { x: 0.6, y: 1.12, w: 12.2, h: 0.5, fontFace: F, fontSize: 20, color: MUTE, margin: 0, isTextBox: true });
-          st.addText(pt, { x: 0.6, y: 1.65, w: 12.2, h: 5.5, fontFace: F, fontSize: 24, color: INK, valign: 'top', margin: 0, isTextBox: true });
+        pages(t.text, 100, 13).forEach(function (pt, k) {
+          fixBox(hzHead(h, true), [C('ข้อความจากเอกสารงานซ่อม (Gemini ช่วยอ่าน) · ' + t.name + (k ? ' (ต่อ)' : ''), { fontSize: 22, bold: true, breakLine: true }), C(pt, { fontSize: 20 })]);
         });
       });
       var list = []; for (var i = 0; i < Math.min(h.reportPhotos, 4); i++) list.push(['report', r.id, i]);
       h.photoIds.forEach(function (id) { list.push(['case', id]); });
-      photos('การแก้ไขและข้อเสนอแนะ', list);
+      for (i = 0; i < list.length; i += 3) {
+        var sp = hzHead(h, true), part = list.slice(i, i + 3); fixBox(sp, []);
+        photoBoxes(part.length, { x: 0.6, y: 2.85, w: 12.1, h: 3.75 }).forEach(function (b, k) { sp.addPhoto(part[k][0], part[k][1], part[k][2], b); });
+        sp.addText('(ภาพตัวอย่างบางส่วน)', tx({ x: 3.28, y: 6.72, w: 6.3, h: 0.5, fontSize: 24, bold: true, color: '000000', align: 'center' }));
+      }
     });
-    /* 5. รายงานย่อย แยก 6A ตามเลขเครื่อง */
+    /* 6. รายงานย่อย แยก 6A ตามเลขเครื่อง */
     (function () {
       G = 'รายงานย่อย'; RID = '';
-      var ttl = 'รายงานย่อย ' + sq + ' เดือน ' + mon;
-      if (!D.subs.length) { var s = slide(ttl); s.addText('ไม่มีรายงานย่อยในเดือนนี้', { x: 0.8, y: 3, w: 11.7, h: 1, fontFace: F, fontSize: 28, color: MUTE, align: 'center', margin: 0, isTextBox: true }); return; }
+      var ttl = 'รายงานย่อย ' + sq;
+      if (!D.subs.length) { slide(ttl, 'เดือน ' + mon).addText('ไม่มีรายงานย่อยในเดือนนี้', tx({ x: 0.8, y: 3, w: 11.7, h: 1, fontSize: 28, color: MUTE, align: 'center' })); return; }
       D.subs.forEach(function (g) {
         G = 'รายงานย่อย · ' + g.sixA;
-        for (var i = 0; i < g.rows.length; i += 10) {
-          var s = slide(ttl), part = g.rows.slice(i, i + 10);
-          s.addText(g.sixA.toUpperCase() + (i ? ' (ต่อ)' : '') + '  ·  ' + HZR.SIX_TH[g.sixA], { x: 0.6, y: 1.12, w: 12.2, h: 0.62, fontFace: F, fontSize: 30, bold: true, color: BLUE, margin: 0, isTextBox: true });
-          s.addTable(part.map(function (r) { return [{ text: r.kind === 'AIR' ? T(r.acNo || '-') : 'ภาคพื้น', options: { bold: true, color: BLUE, align: 'center' } }, { text: (r.star === '1' ? '💀 ' : '') + r.topicText, options: { color: INK } }]; }),
-            { x: 0.6, y: 1.82, w: 12.2, colW: [1.8, 10.4], fontFace: F, fontSize: 24, rowH: 0.5, valign: 'middle', border: { type: 'solid', pt: 0.75, color: LINE }, fill: { color: 'FFFFFF' }, margin: [0.02, 0.1, 0.02, 0.1] });
+        for (var i = 0; i < g.rows.length; i += 12) {
+          var part = g.rows.slice(i, i + 12);
+          slide(ttl, 'เดือน ' + mon).addTable([[C(g.sixA.toUpperCase() + (i ? ' (ต่อ)' : ''), { colspan: 2, bold: true, fill: { color: BAND1 } })]].concat(part.map(function (r, k) {
+            var f = { color: k % 2 ? BAND1 : BAND2 };
+            return [C(r.kind === 'AIR' ? T(r.acNo || '-') : 'ภาคพื้น', { align: 'center', fill: f }), C((r.star === '1' ? '💀 ' : '') + r.topicText, { fill: f })];
+          })), { x: 0.24, y: 0.94, w: 12.82, colW: [1.32, 11.5], rowH: 0.44, fontFace: F, fontSize: 24, color: '000000', valign: 'middle', border: CELL_LN, margin: CELL_M });
         }
       });
     })();
-    /* 6. กิจกรรม */
+    /* 7. กิจกรรม */
     (function () {
       G = 'กิจกรรม'; RID = '';
-      var ttl = 'การดำเนินกิจกรรมตามโครงการและแผนงานด้านนิรภัยการบิน', s = slide('การรายงานและการดำเนินกิจกรรมด้านนิรภัยการบิน');
-      s.addText([{ text: 'การดำเนินกิจกรรมตามโครงการ', options: { breakLine: true } }, { text: 'และแผนงานด้านนิรภัยการบิน', options: { breakLine: true } }, { text: 'จำนวน ' + T(D.acts.length) + ' กิจกรรม', options: { color: INK } }], { x: 0.8, y: 1.3, w: 11.7, h: 1.7, fontFace: F, fontSize: 30, bold: true, color: BLUE, margin: 0, isTextBox: true });
-      pack(D.acts.map(function (x) { return x.title; }), 75, 7).forEach(function (part, k) {
-        if (k) { s = slide('การรายงานและการดำเนินกิจกรรมด้านนิรภัยการบิน'); s.addText('การดำเนินกิจกรรมตามโครงการและแผนงานด้านนิรภัยการบิน (ต่อ)', { x: 0.8, y: 1.3, w: 11.7, h: 1.0, fontFace: F, fontSize: 30, bold: true, color: BLUE, margin: 0, isTextBox: true }); }
-        s.addText(part.length ? part.map(function (x, i, l) { return { text: x.text, options: { bullet: num(k || part.some(function (y) { return !y.n; }), x), breakLine: i < l.length - 1, paraSpaceAfter: 6 } }; }) : '(เว้นไว้ให้ นภบ. เพิ่มกิจกรรมประจำเดือน)', { x: 0.8, y: 3.15, w: 11.7, h: 3.9, fontFace: F, fontSize: 28, color: D.acts.length ? INK : MUTE, valign: 'top', margin: 0, isTextBox: true });
+      var hd = [C('การดำเนินกิจกรรมตามโครงการ', { fontSize: 48, bold: true, align: 'center', breakLine: true }), C('และแผนงานด้านนิรภัยการบิน', { fontSize: 48, bold: true, align: 'center', breakLine: true }), C('จำนวน ' + T(D.acts.length) + ' กิจกรรม', { fontSize: 36, bold: true, align: 'center', breakLine: true })];
+      pack(D.acts.map(function (x) { return x.title; }), 90, 7).forEach(function (part, k) {
+        var s = slide(MAIN);
+        s.addText(hd.concat(part.length ? part.map(function (x, i, l) { return C(x.text, { fontSize: 24, align: 'left', bullet: num(k || part.some(function (y) { return !y.n; }), x), breakLine: i < l.length - 1 }); }) : [C('(เว้นไว้ให้ นภบ. เพิ่มกิจกรรมประจำเดือน)', { fontSize: 24, color: MUTE, align: 'center' })]),
+          tx({ x: 0.65, y: 1.21, w: 12.38, h: 6.0, color: '000000' }));
+        if (k) s.label += ' (ต่อ)';
       });
-      if (!D.acts.length) { var sp = slide(ttl); sp.warn = 'ยังไม่มีกิจกรรม'; sp.addText('(เว้นไว้ให้ นภบ. ใส่รูปและรายละเอียดกิจกรรม)', { x: 0.8, y: 3, w: 11.7, h: 1, fontFace: F, fontSize: 26, color: MUTE, align: 'center', margin: 0, isTextBox: true }); }
+      if (!D.acts.length) { var sp = slide(ACT); sp.warn = 'ยังไม่มีกิจกรรม'; sp.addText('(เว้นไว้ให้ นภบ. ใส่รูปและรายละเอียดกิจกรรม)', tx({ x: 0.8, y: 3, w: 11.7, h: 1, fontSize: 26, color: MUTE, align: 'center' })); }
       D.acts.forEach(function (a) {
-          var s2 = slide(ttl);
-          s2.addText(a.title + (a.date ? ' (' + thD(a.date) + ')' : ''), { x: 0.6, y: 1.12, w: 12.2, h: 0.75, fontFace: F, fontSize: 28, bold: true, color: INK, margin: 0, isTextBox: true });
-          var n = a.photoIds.length, boxes = n <= 1 ? [{ x: 2.2, y: 1.95, w: 9, h: 4.6 }] : n === 2 ? [{ x: 0.6, y: 1.95, w: 6, h: 4.6 }, { x: 6.8, y: 1.95, w: 6, h: 4.6 }] : n === 3 ? [0, 1, 2].map(function (k) { return { x: 0.6 + k * 4.1, y: 1.95, w: 3.95, h: 4.6 }; }) : [0, 1, 2, 3].map(function (k) { return { x: 0.6 + (k % 2) * 6.15, y: 1.95 + Math.floor(k / 2) * 2.35, w: 6, h: 2.25 }; });
-          var dp = pages(a.detail, 110, 2);
-          if (a.detail) s2.addText(dp[0], { x: 0.6, y: 6.62, w: 12.2, h: 0.6, fontFace: F, fontSize: 20, color: MUTE, margin: 0, isTextBox: true });
-          a.photoIds.forEach(function (id, k) { s2.addPhoto('act', id, undefined, boxes[k]); });
-          if (dp.length > 1) pages(dp.slice(1).join('\n'), 82, 11).forEach(function (t) { var sc = slide(ttl); sc.addText(a.title + ' (ต่อ)', { x: 0.6, y: 1.12, w: 12.2, h: 0.75, fontFace: F, fontSize: 28, bold: true, color: INK, margin: 0, isTextBox: true }); sc.addText(t, { x: 0.6, y: 1.95, w: 12.2, h: 5.2, fontFace: F, fontSize: 24, color: INK, valign: 'top', margin: 0, isTextBox: true }); });
+        var s2 = slide(ACT), dp = pages(a.detail, 120, 1);
+        if (assets.crest) s2.addImage({ data: img(assets.crest), x: 12.34, y: 0.83, w: 0.88, h: 0.88 });
+        photoBoxes(a.photoIds.length, { x: 0.78, y: 1.0, w: 11.4, h: 5.1 }).forEach(function (b, k) { s2.addPhoto('act', a.photoIds[k], undefined, b); });
+        s2.addText([C(a.title + (a.date ? ' (' + thD(a.date) + ')' : ''), { fontSize: 28, bullet: true })], tx({ x: 0.24, y: 6.2, w: 12.85, h: 0.6, color: '000000', valign: 'middle' }));
+        if (a.detail) s2.addText(dp[0], tx({ x: 0.6, y: 6.8, w: 12.5, h: 0.6, fontSize: 20, color: MUTE }));
+        if (dp.length > 1) pages(dp.slice(1).join('\n'), 100, 12).forEach(function (t) { slide(ACT).addText([C(a.title + ' (ต่อ)', { fontSize: 28, bold: true, breakLine: true }), C(t, { fontSize: 24 })], tx({ x: 0.6, y: 1.0, w: 12.2, h: 6.2, color: '000000' })); });
       });
     })();
+    out.forEach(function (p) { if (!p.label) p.label = p.title.slice(0, 80); delete p.title; delete p.base; });
     return out;
   }
   /** สร้างไฟล์จากหน้าที่เลือก (keep = ลำดับหน้าใน plan · ไม่ส่ง = ทุกหน้า) */
@@ -2090,7 +2173,7 @@ function newForm(kind) {
 function renderForm() {
   var m = $('#hzMain'), u = S.user;
   var kind = '<section class="sec"><h2>รายงานอันตราย</h2><div class="kind"><button type="button" data-k="AIR" aria-pressed="' + (!!F && F.kind === 'AIR') + '"><b>✈️ เกี่ยวข้องอากาศยาน</b><small>มีเครื่องบินเกี่ยวข้อง · ระบุผู้ทำการบิน เครื่อง เที่ยวบิน</small></button><button type="button" data-k="GND" aria-pressed="' + (!!F && F.kind === 'GND') + '"><b>🛠️ ภาคพื้น</b><small>ไม่เกี่ยวข้องกับอากาศยาน · ทางวิ่ง ทางขับ ลานจอด ฯลฯ</small></button></div></section>';
-  var gh = u ? '' : '<section class="card gate"><h3>โหมดไม่ระบุตัว</h3><p class="sub">ลงชื่อใช้งานเพื่อรับสิทธิ์เพิ่ม: ชื่อและเบอร์ขึ้นให้เอง ค้นรายชื่อ คบ. เห็นชื่อใน Report Log ดูรูป และ Top Reporter</p><button class="btn idp sm" type="button" id="gLogin2">ลงชื่อใช้งานด้วย KPS-ID</button></section>';
+  var gh = u ? '' : '<section class="card gate"><h3>ใช้งานแบบไม่ระบุตัวตน</h3><p class="sub">เข้าสู่ระบบเพื่อรับสิทธิ์เพิ่ม: ชื่อและเบอร์ขึ้นให้เอง ค้นรายชื่อ คบ. เห็นชื่อใน Report Log ดูรูป และ Top Reporter</p><button class="btn idp sm" type="button" id="gLogin2">เข้าสู่ระบบด้วย KPS-ID</button></section>';
   kind = gh + kind;
   if (!F) {
     var dr = findDraft_();
@@ -2266,7 +2349,7 @@ function review() {
   if (list.length) { $('#fE').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   var r = v.report, star = HZR.isBirdStrike(r.topicText) || S.lists.topics.some(function (t) { return t.autoStar === '1' && HZR.normTopic(t.text) === HZR.normTopic(r.topicText); }) ? '1' : '';
   var tg = HZR.tgMessage(Object.assign({}, r, { star: star, guest: S.user ? '' : '1' }));
-  modal('ตรวจทานก่อนส่ง', kv(Object.assign({}, rowFromReport(r), { star: star, guest: S.user ? '' : '1' }), true) + thumbsHtml(r.photos) + '<h3>ข้อความที่จะแจ้งใน Telegram (Topic 8)</h3><div class="tg">' + tg + '</div><p class="tgnote">ยังไม่ส่ง Telegram จริงจนกว่าจะสรุปเรื่องหน้าเว็บ · ระบบจริงส่งรูปเป็นอัลบั้มตามหลังข้อความ</p><div class="err" id="rvE" role="alert"></div><div id="rvG" class="sec" hidden><p class="hint">ระบบบัญชีกลางไม่ตอบ ส่งใบเดิมแบบไม่ระบุตัวได้ · มีป้าย "ไม่ได้เข้าสู่ระบบ" · ไม่นับใน Top Reporter</p><div class="fld"><label class="req" for="rvNm">ชื่อผู้รายงาน</label><input id="rvNm" type="text" maxlength="80" autocomplete="name" value="' + esc(r.p1.name) + '"></div><div class="fld"><label class="req" for="rvPh">เบอร์โทร</label><input id="rvPh" type="tel" maxlength="12" autocomplete="tel" value="' + esc(r.p1.phone || (S.user && r.p1.id === S.user.id ? S.user.phone : '')) + '"></div><button class="btn pri" type="button" id="rvAnon">ส่งแบบไม่ระบุตัว</button></div><div class="btns"><button class="btn" type="button" id="rvBack">แก้ไข</button><button class="btn pri" type="button" id="rvOk">ยืนยันส่ง</button></div>', function (m) {
+  modal('ตรวจทานก่อนส่ง', kv(Object.assign({}, rowFromReport(r), { star: star, guest: S.user ? '' : '1' }), true) + thumbsHtml(r.photos) + '<h3>ข้อความที่จะแจ้งใน Telegram (Topic 8)</h3><div class="tg">' + tg + '</div><p class="tgnote">ยังไม่ส่ง Telegram จริงจนกว่าจะสรุปเรื่องหน้าเว็บ · ระบบจริงส่งรูปเป็นอัลบั้มตามหลังข้อความ</p><div class="err" id="rvE" role="alert"></div><div id="rvG" class="sec" hidden><p class="hint">บัญชี KPS-ID ไม่ตอบ ส่งใบเดิมแบบไม่ระบุตัวตนได้ · มีป้าย "ไม่ได้เข้าสู่ระบบ" · ไม่นับใน Top Reporter</p><div class="fld"><label class="req" for="rvNm">ชื่อผู้รายงาน</label><input id="rvNm" type="text" maxlength="80" autocomplete="name" value="' + esc(r.p1.name) + '"></div><div class="fld"><label class="req" for="rvPh">เบอร์โทร</label><input id="rvPh" type="tel" maxlength="12" autocomplete="tel" value="' + esc(r.p1.phone || (S.user && r.p1.id === S.user.id ? S.user.phone : '')) + '"></div><button class="btn pri" type="button" id="rvAnon">ส่งแบบไม่ระบุตัวตน</button></div><div class="btns"><button class="btn" type="button" id="rvBack">แก้ไข</button><button class="btn pri" type="button" id="rvOk">ยืนยันส่ง</button></div>', function (m) {
     m.q('#rvBack').onclick = m.close;
     m.q('#rvOk').onclick = function () { send(m.q('#rvOk'), !S.user); };
     m.q('#rvAnon').onclick = function () {
@@ -2334,17 +2417,18 @@ function renderTop() {
 }
 /* ---------------- boot ---------------- */
 $('#view').innerHTML = '<main class="wrap"><p class="hint">กำลังโหลด…</p></main>';
-/* เมนูกลาง (KIDC จาก KPS-ID): แจ้งปัญหา → KPS-MAIN · กดเวอร์ชัน 5 ครั้ง = แผงผู้พัฒนา (DEV) */
+/* เมนูกลาง (KIDC จาก KPS-ID): แจ้งปัญหา → KPS-MAIN · กดเวอร์ชัน 5 ครั้ง = แผง DEV */
 KIDC.setup({ app: 'HZR', version: HZR.VERSION, mode: MODE, user: function () { return S.user; }, tab: function () { return S.tab; },
   issue: function (rec) { return api('issue', { token: token(), issue: rec, deviceId: KIDC.deviceId() }); },
   devData: function () { return api('devPanel', { token: token() }); },
   issueSet: function (id, st) { return api('devIssueSet', { token: token(), id: id, status: st }); } });
 load().then(function () {
   if (!S.user && KIDC.isGuest()) S.guest = true; /* เลือกโหมดไม่ระบุตัวตนไว้แล้ว (จากแอปใดก็ได้ / KPS-MAIN) */
-  if (S.user) return api('people', { token: token() }).then(function (p) { if (p.ok) S.people = p.people; });
+  if (S.user && !FSO_MODE) return api('people', { token: token() }).then(function (p) { if (p.ok) S.people = p.people; });
 }).then(render).catch(function (e) { $('#view').innerHTML = '<main class="wrap"><p class="err">' + esc(e.message) + '</p></main>'; });
 })();
 
 </script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.4';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
