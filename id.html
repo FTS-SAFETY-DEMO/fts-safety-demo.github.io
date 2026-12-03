@@ -608,16 +608,12 @@ var KID = (function () {
       return o;
     }
     /* เครื่องที่เคยเข้าบัญชีนี้สำเร็จ: จำไว้ในแคช 6 ชม. จะได้ไม่ต้องอ่านชีต Devices ทั้งตารางทุกครั้งที่ล็อกอิน (แคชพลาด = อ่านชีตเหมือนเดิม) */
-    function ownDevice(uid, dv) {
-      var k = 'dvk|' + uid + '|' + dv;
-      if (env.cacheGet(k) === '1') return true;
-      var hit = env.rows('Devices').some(function (d) { return d.userId === uid && d.deviceId === dv && !d.sim; });
-      if (hit) env.cachePut(k, '1', 21600);
-      return hit;
-    }
+    /* เครื่องเดิมของบัญชี: ดูจากแคชเท่านั้น (ไม่อ่านชีต Devices ทั้งตารางใต้ล็อก) · แคชหมด = ถือเป็นเครื่องใหม่ ซึ่งเข้มกว่าเดิม ไม่หละหลวมกว่า */
+    function ownDevice(uid, dv) { return env.cacheGet('dvk|' + uid + '|' + dv) === '1'; }
     function issueDevice(uid, deviceId, info, ip, sim) {
       var token = env.randomHex(32);
       if (!sim && cleanText(deviceId, 64)) env.cachePut('dvk|' + uid + '|' + cleanText(deviceId, 64), '1', 21600);
+      if (!sim) env.cachePut('tok|' + env.sha256Hex(token), uid, 600); /* โทเค็นใหม่เข้าแคชทันที: สลับแอป/resume ไม่ต้องอ่านชีต Devices */
       env.append('Devices', { tokenHash: env.sha256Hex(token), userId: uid, deviceId: cleanText(deviceId, 64),
         infoEnc: enc(JSON.stringify({ info: info || {}, ip: cleanText(ip, 60) })), createdAt: nowIso(), lastSeen: nowIso(), revoked: '', sim: sim || '' });
       return token;
@@ -1264,7 +1260,7 @@ var KID = (function () {
         backup: { at: bk.at || '', made: bk.made || '', waiting: Number(bk.waiting) || 0 }, errors: errs.length, lastError: last ? cleanText(last.action + ': ' + last.detail, 300) : '' }));
       return { apps: out, at: nowIso() };
     };
-    var READ_ACTIONS = { appBirds: 1, appStrikes: 1, appFsoOpen: 1, fsoList: 1, fsoMine: 1, bootstrap: 1, challenge: 1, resume: 1, photos: 1, devices: 1, appResume: 1, appUsers: 1, appPhotos: 1, appIssues: 1, devIssues: 1, devHealth: 1 };
+    var READ_ACTIONS = { whoIs: 1, appBirds: 1, appStrikes: 1, appFsoOpen: 1, fsoList: 1, fsoMine: 1, bootstrap: 1, challenge: 1, resume: 1, photos: 1, devices: 1, appResume: 1, appUsers: 1, appPhotos: 1, appIssues: 1, devIssues: 1, devHealth: 1 };
     /* รุ่น Demo: DEV (และ DEV ที่จำลองสิทธิ์) เสมอ · เปิดให้ผู้อื่นลองเมื่อเจ้าของรัน demoOpenToUsers (DEMO_USERS=1) เฉพาะบัญชีที่ DEV ยืนยันแล้ว ไม่มีโหมดไม่ระบุตัวตน */
     function demoUsers() { return env.prop('DEMO_USERS') === '1'; }
     function demoUserOk(u) { return isDevUser(u) || !!(u && demoUsers() && u.active !== '0' && u.reviewedAt); }
@@ -2196,6 +2192,6 @@ function boot() {
 boot();
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.12';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.13';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
