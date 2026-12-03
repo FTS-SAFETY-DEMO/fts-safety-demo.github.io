@@ -527,13 +527,32 @@ var KID = (function () {
     }
     /** Proof-of-Work: เครื่องผู้ใช้ต้องคำนวณ SHA-256 ให้ได้บิตศูนย์นำหน้าตามกำหนด — ทำให้การยิงอัตโนมัติจำนวนมากมีต้นทุนสูง */
     function checkPow(p) {
+      var nonce = verifyPow(p);
+      if (env.cacheGet('pow|' + nonce)) throw err('การยืนยันอุปกรณ์ถูกใช้ไปแล้ว', 'POW');
+      env.cachePut('pow|' + nonce, '1', 600);
+    }
+    /** ส่วนที่คำนวณล้วนๆ (ไม่แตะแคช) — คืน nonce ที่ยังต้องตรวจว่าใช้ไปแล้วหรือยัง */
+    function verifyPow(p) {
       p = p || {};
       var nonce = String(p.nonce || ''), exp = Number(p.exp), bits = Number(p.bits);
       if (!/^[0-9a-f]{24}$/.test(nonce) || !(exp > nowMs()) || bits < POW_BITS) throw err('การยืนยันอุปกรณ์หมดอายุ กรุณาลองใหม่', 'POW');
       if (!ctEq(env.hmacHex(secret('MAC_KEY'), 'pow|' + nonce + '|' + exp + '|' + bits), String(p.sig || ''))) throw err('การยืนยันอุปกรณ์ไม่ถูกต้อง', 'POW');
-      if (env.cacheGet('pow|' + nonce)) throw err('การยืนยันอุปกรณ์ถูกใช้ไปแล้ว', 'POW');
       if (zeroBits(env.sha256Hex(nonce + ':' + String(p.counter))) < bits) throw err('การยืนยันอุปกรณ์ไม่ถูกต้อง', 'POW');
-      env.cachePut('pow|' + nonce, '1', 600);
+      return nonce;
+    }
+    /** ประตูของ whoIs ภายใต้ env.guard: PoW ใช้ครั้งเดียว + เพดาน 10/เครื่อง และ 1500 รวม ต่อ 5 นาที — อ่านแคชครั้งเดียว เขียนครั้งเดียว ให้ถือล็อกสั้นที่สุด */
+    function whoGate(nonce, dev) {
+      var b = Math.floor(nowMs() / 300000), kp = 'pow|' + nonce, kd = 'rt|who|' + dev + '|' + b, kg = 'rt|who|*|' + b, got = {};
+      if (env.cacheGetAll) got = env.cacheGetAll([kp, kd, kg]) || {};
+      else [kp, kd, kg].forEach(function (k) { got[k] = env.cacheGet(k); });
+      if (got[kp]) throw err('การยืนยันอุปกรณ์ถูกใช้ไปแล้ว', 'POW');
+      var nd = Number(got[kd] || 0), ng = Number(got[kg] || 0), put = {};
+      put[kp] = '1';
+      if (nd < 10) put[kd] = String(nd + 1);
+      if (nd < 10 && ng < 1500) put[kg] = String(ng + 1);
+      if (env.cachePutAll) env.cachePutAll(put, 600);
+      else Object.keys(put).forEach(function (k) { env.cachePut(k, put[k], 600); });
+      if (nd >= 10 || ng >= 1500) throw err('มีการใช้งานถี่เกินไป กรุณารอสักครู่', 'RATE');
     }
     /** ตรวจว่าเป็นการกรอกโดยมนุษย์: honeypot ว่าง + ใช้เวลากรอกจริง + มีการแตะ/พิมพ์ */
     function checkHuman(h, minMs) {
@@ -664,9 +683,10 @@ var KID = (function () {
       return { photos: out };
     };
     A.whoIs = function (q) {
-      /* whoIs ไม่ใช้ล็อกสคริปต์ (ไม่ต้องรอคิวเขียน) แต่การตรวจ PoW/เพดานเป็นอ่านแล้วเขียน จึงครอบด้วยล็อกผู้ใช้เล็กๆ แยกต่างหาก ถือแค่ช่วงแตะแคช */
+      /* whoIs ไม่ใช้ล็อกสคริปต์ (ไม่ต้องรอคิวเขียน) แต่การตรวจ PoW/เพดานเป็นอ่านแล้วเขียน จึงครอบด้วยล็อกผู้ใช้เล็กๆ แยกต่างหาก ถือแค่ช่วงแตะแคช (คำนวณ PoW นอกล็อก) */
       var guard = env.guard || function (f) { return f(); };
-      guard(function () { checkPow(q.pow); rate('who|' + cleanText(q.deviceId, 64), 10, 300); rate('who|*', 1500, 300); });
+      var nonce = verifyPow(q.pow), dev = cleanText(q.deviceId, 64);
+      guard(function () { whoGate(nonce, dev); });
       var name = String(q.username || '').toLowerCase();
       var u = findUser(function (x) { return x.usernameLower === name && x.active !== '0'; });
       if (!u) throw err('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
@@ -2193,6 +2213,6 @@ function boot() {
 boot();
 
 </script>
-<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.14';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
+<style>.kps-demo-ver{display:block;font-size:10px;font-weight:600;line-height:1.2;letter-spacing:.04em;opacity:.85;white-space:nowrap;margin-top:1px}</style><script>(function(){var T='DEMO V1.0.15';function f(){Array.prototype.forEach.call(document.querySelectorAll('.brand'),function(b){if(b.querySelector('.kps-demo-ver'))return;var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/^\s*KPS-[A-Z]+\s*$/.test(n.nodeValue)){var e=document.createElement('span');e.className='kps-demo-ver';e.textContent=T;n.parentNode.insertBefore(e,n.nextSibling);return;}}});}f();new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>
 </body>
 </html>
